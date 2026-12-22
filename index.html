@@ -82,7 +82,7 @@ small,.small{font-size:13px}
 .ibtn:active,.ibtn.on{background:var(--bg)}
 
 /* Mise en page */
-.shell{min-height:100dvh;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.shell{min-height:100dvh;padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .main{max-width:760px;margin:0 auto;padding:14px 16px 24px}
 h1{font-size:22px;margin:4px 0 12px}
 h2{font-size:17px}
@@ -390,6 +390,150 @@ dl.lex{display:grid;gap:8px}dl.lex dt{font-weight:700}dl.lex dd{margin:0 0 4px;c
 .vbox .vmsg:empty{display:none}
 .vbox .vmsg button{color:#fff;font-weight:700;text-decoration:underline}
 .pv li{margin:6px 0}
+/* ───────────── v2.8 : fluidité + liquid glass ───────────── */
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
+  /* verre : fond translucide, reflet du haut, bord lumineux, ombre douce */
+  --glass-bg:rgba(255,255,255,.72);--glass-line:rgba(255,255,255,.78);--glass-hi:rgba(255,255,255,.95);--glass-lo:rgba(255,255,255,.4);
+  --glass-sh:0 12px 32px rgba(10,40,100,.16),0 2px 8px rgba(10,40,100,.08);
+  --glass-blur:blur(22px) saturate(185%);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 48%);
+  --pill:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.66));--pill-sh:0 3px 12px rgba(0,50,130,.2);
+  --hero-bg:rgba(237,243,251,.74);--sheet-bg:rgba(255,255,255,.86);--sheet-solid:rgba(255,255,255,.94);
+  --toast-bg:rgba(20,26,40,.8);--toast-fg:#fff;
+  --amb-a:rgba(0,151,178,.12);--amb-b:rgba(0,74,173,.11);--amb-c:rgba(255,189,89,.16);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --glass-bg:rgba(30,37,52,.7);--glass-line:rgba(255,255,255,.15);--glass-hi:rgba(255,255,255,.3);--glass-lo:rgba(255,255,255,.07);
+  --glass-sh:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 48%);
+  --pill:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09));--pill-sh:0 3px 12px rgba(0,0,0,.4);
+  --hero-bg:rgba(19,36,61,.7);--sheet-bg:rgba(23,28,38,.86);--sheet-solid:rgba(23,28,38,.94);
+  --toast-bg:rgba(240,243,250,.86);--toast-fg:#10151f;
+  --amb-a:rgba(20,179,204,.2);--amb-b:rgba(76,134,255,.22);--amb-c:rgba(229,127,60,.15)}}
+:root[data-theme=dark]{
+  --glass-bg:rgba(30,37,52,.7);--glass-line:rgba(255,255,255,.15);--glass-hi:rgba(255,255,255,.3);--glass-lo:rgba(255,255,255,.07);
+  --glass-sh:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 48%);
+  --pill:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09));--pill-sh:0 3px 12px rgba(0,0,0,.4);
+  --hero-bg:rgba(19,36,61,.7);--sheet-bg:rgba(23,28,38,.86);--sheet-solid:rgba(23,28,38,.94);
+  --toast-bg:rgba(240,243,250,.86);--toast-fg:#10151f;
+  --amb-a:rgba(20,179,204,.2);--amb-b:rgba(76,134,255,.22);--amb-c:rgba(229,127,60,.15)}
+
+/* Fond vivant : trois halos aux couleurs du logo, que le verre laisse deviner en les floutant */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(62vmax 48vmax at 6% -8%,var(--amb-a),transparent 64%),radial-gradient(58vmax 46vmax at 104% 6%,var(--amb-b),transparent 64%),radial-gradient(64vmax 52vmax at 72% 112%,var(--amb-c),transparent 64%);
+  animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-2.5%,2%,0) scale(1.1)}}
+
+/* Verre : barre du haut, barre du bas, feuilles, notification, carte principale */
+.top,.nav,.sheet,.toast,.hero{-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.top{background-color:var(--glass-bg);background-image:var(--sheen);border-bottom:1px solid var(--glass-line);box-shadow:inset 0 -1px 0 var(--glass-lo),0 6px 22px rgba(10,40,100,.07)}
+.hero{background-color:var(--hero-bg);background-image:var(--sheen);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 12px 30px rgba(0,60,160,.1)}
+.nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:540px;margin:0 auto;padding:6px;border-radius:30px;
+  background-color:var(--glass-bg);background-image:var(--sheen);border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--glass-lo),inset 0 0 22px rgba(255,255,255,.08),var(--glass-sh)}
+.nav a{position:relative;z-index:1;padding:7px 0;border-radius:24px;touch-action:manipulation;transition:color .25s,transform .35s var(--spring)}
+.nav a:active{transform:scale(.88);transition-duration:.08s}
+.nav a.on::after{display:none}
+.nav a span{transition:transform .45s var(--spring),filter .3s,opacity .3s}
+.nav a.on span{transform:translateY(-1px) scale(1.14)}
+/* pastille de verre qui glisse (et s'étire un instant) vers l'onglet choisi */
+.nav .pill{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:24px;pointer-events:none;
+  background-image:var(--pill);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--pill-sh);transform:translateX(calc(var(--i)*100%))}
+.nav .pill.off{opacity:0}
+.nav .pill.go{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both}
+.nav .pill.fresh{animation:pillfade .4s ease-out both}
+.nav .pill.go.fresh{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both,pillfade .35s ease-out both}
+@keyframes pillgo{
+  0%{transform:translateX(calc(var(--from)*100%)) scale(1,1)}
+  42%{transform:translateX(calc((var(--from) + var(--i))*50%)) scale(1.24,.9)}
+  100%{transform:translateX(calc(var(--i)*100%)) scale(1,1)}}
+@keyframes pillfade{from{opacity:0}to{opacity:1}}
+.sheet{background-color:var(--sheet-bg);background-image:var(--sheen);border:1px solid var(--glass-line);border-bottom:0;border-radius:28px 28px 0 0;
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 -12px 40px rgba(10,30,80,.22);animation:sheetin .5s var(--ease) backwards}
+.sheet{overflow:hidden;display:flex;flex-direction:column;padding:0}
+.sheet-h{flex:none;position:static;background:none;padding:14px 18px 4px}
+.sheet-b{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 18px calc(20px + env(safe-area-inset-bottom))}
+.overlay{background:rgba(10,18,32,.42);animation:fadein .26s ease-out backwards}
+.overlay.closing{animation:fadeout .19s ease-in forwards;pointer-events:none}
+.overlay.closing .sheet{animation:sheetout .19s ease-in forwards}
+@keyframes fadein{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+@keyframes sheetin{from{transform:translateY(46px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheetout{to{transform:translateY(34px) scale(.985);opacity:0}}
+.toast{background-color:var(--toast-bg);color:var(--toast-fg);border:1px solid var(--glass-line);bottom:calc(112px + env(safe-area-inset-bottom));border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 30px rgba(10,20,50,.3);transform:translate(-50%,26px) scale(.92);transition:transform .5s var(--spring),opacity .25s}
+.toast.show{transform:translate(-50%,0) scale(1)}
+.fab{bottom:calc(98px + env(safe-area-inset-bottom));background-color:var(--primary);background-image:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,0) 52%);
+  border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 8px rgba(0,30,90,.28),0 12px 26px rgba(0,60,160,.4);
+  transition:transform .4s var(--spring),box-shadow .25s}
+.fab:active{transform:scale(.88);transition-duration:.08s}
+.main.enter~.fab{animation:pop .6s var(--spring) .18s backwards}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+
+/* Boutons et commandes : verre léger, brillance, ressort à l'appui */
+.btn:not(.primary):not(.danger):not(.link){background-color:var(--glass-bg);background-image:var(--sheen);border-color:var(--glass-line);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 3px 10px rgba(10,40,100,.07)}
+.btn.primary{background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 58%);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px rgba(0,74,173,.28)}
+.btn.danger{background-color:var(--glass-bg);background-image:var(--sheen);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.mswitch button,.ysw button,.themefab{background-color:var(--glass-bg);background-image:var(--sheen);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(10,40,100,.09)}
+.seg button.on{box-shadow:inset 0 1px 0 var(--glass-hi),0 2px 8px rgba(10,40,100,.16)}
+.chips button{background-color:var(--glass-bg);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.chips button.on{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.vid-card{box-shadow:inset 0 1px 0 var(--glass-hi),0 8px 22px rgba(0,60,160,.1)}
+a,button,summary,label,input,select{touch-action:manipulation}
+.btn,.chips button,.seg button,.mswitch button,.ysw button,.ibtn,.themefab,.trb,.vid-card,button.col,.cta,.row,.dot{
+  transition:transform .35s var(--spring),background-color .2s,box-shadow .25s,color .2s,filter .2s,opacity .2s,border-color .2s}
+.btn:active,.chips button:active,.seg button:active,.mswitch button:active,.ysw button:active,.themefab:active,.vid-card:active,.cta:active{transform:scale(.95);filter:brightness(.96);transition-duration:.08s}
+.btn.primary:active,.chips button.on:active{filter:brightness(.9)}
+.ibtn:active,.dot:active{transform:scale(.86);transition-duration:.08s}
+button.col:active{transform:scale(.94);transition-duration:.08s}
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover,.chips button:hover,.mswitch button:hover,.ysw button:not(:disabled):hover,.vid-card:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 var(--glass-hi),0 8px 20px rgba(10,40,100,.14)}
+  .btn.primary:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 24px rgba(0,74,173,.34)}
+  .nav a:hover span{transform:scale(1.1)}
+  button.row:hover,a.row:hover{background:var(--bg)}
+}
+
+/* Entrée des pages : les blocs montent l'un après l'autre, les jauges se remplissent */
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes growx{from{transform:scaleX(0)}to{transform:none}}
+@keyframes growy{from{transform:scaleY(0)}to{transform:none}}
+@keyframes spinin{from{opacity:0;transform:rotate(-70deg) scale(.86)}to{opacity:1;transform:none}}
+.main.enter>*,#app>.step-in{animation:rise .5s var(--ease) backwards}
+.main.enter>:nth-child(2){animation-delay:.045s}.main.enter>:nth-child(3){animation-delay:.09s}.main.enter>:nth-child(4){animation-delay:.135s}
+.main.enter>:nth-child(5){animation-delay:.18s}.main.enter>:nth-child(6){animation-delay:.22s}.main.enter>:nth-child(7){animation-delay:.26s}
+.main.enter>:nth-child(n+8){animation-delay:.3s}
+.main.enter .bar i{transform-origin:0 50%;animation:growx .95s var(--ease) .15s backwards}
+.main.enter .col .stack i,.main.enter .pair i{transform-origin:50% 100%;animation:growy .85s var(--ease) .12s backwards}
+.main.enter .donut svg{animation:spinin 1s var(--ease) backwards}
+
+@media (max-width:360px){
+  .nav{left:4px;right:4px;padding:4px 2px;border-radius:26px}
+  .nav a{font-size:10px;letter-spacing:-.2px}
+  .nav .pill{left:2px;top:4px;bottom:4px;width:calc((100% - 4px)/6);border-radius:22px}
+}
+@media (min-width:900px){
+  .nav{left:0;right:auto;bottom:auto;top:62px;max-width:none;margin:0;border-radius:0 24px 24px 0;border-left:0;padding:14px 10px 10px}
+  .nav .pill{display:none}
+  .nav a.on span{transform:none}
+  .fab{bottom:28px;right:28px}
+  .sheet{border-radius:28px;border-bottom:1px solid var(--glass-line)}
+}
+
+/* Respect des réglages : mouvement réduit, transparence réduite, navigateur sans flou */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+  body::before{animation:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass-bg:var(--card);--sheet-bg:var(--card);--sheet-solid:var(--card);--hero-bg:var(--tint);--toast-bg:var(--text);--toast-fg:var(--bg);--sheen:none}
+  .top,.nav,.sheet,.toast,.hero{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root{--glass-bg:var(--card);--sheet-bg:var(--card);--sheet-solid:var(--card);--hero-bg:var(--tint);--toast-bg:var(--text);--toast-fg:var(--bg)}
+}
 </style>
 </head>
 <body>
@@ -1353,7 +1497,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.7</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.8</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -1934,7 +2078,11 @@ var ROUTES=['budget','depenses','point','bilan','epargne','patrimoine','astuces'
 function route(){var h=location.hash.replace(/^#\/?/,'');return ROUTES.indexOf(h)>=0?h:'home';}
 function render(){
   var app=$('#app');
-  if(!S||ui.onb.replay){app.innerHTML=viewOnboarding();document.title='OSM Finance — Bienvenue';afterOnb();return;}
+  if(!S||ui.onb.replay){
+    app.innerHTML=viewOnboarding();document.title='OSM Finance — Bienvenue';afterOnb();
+    var osig=ui.onb.mode+'|'+(ui.onb.step||0),fc=app.firstElementChild;
+    if(fc&&(osig!==ui.osig||Date.now()-(ui.oat||0)<150)){if(osig!==ui.osig)ui.oat=Date.now();fc.classList.add('step-in');}
+    ui.osig=osig;return;}
   var r=route(),body;
   if(r!=='point')ui.pt=null;
   var on=(r==='depenses')?'budget':(r==='simuler')?'epargne':r;
@@ -1944,11 +2092,22 @@ function render(){
     case 'point':body=viewPoint();break;case 'simuler':body=viewSimuler();break;case 'donnees':body=viewDonnees();break;
     default:body=viewHome();
   }
+  /* Animation d'entrée : seulement quand on change de page, d'onglet ou de mois (pas à chaque enregistrement). */
+  var sig=r+'|'+(/^(home|budget|depenses|point)$/.test(r)?ui.month:'')+(r==='patrimoine'?ui.seg:'')+(r==='bilan'?ui.bilan.tab+ui.bilan.mode:'')+(r==='simuler'&&ui.sim?ui.sim.tab:''),now=Date.now();
+  var enter=sig!==ui.sig||now-(ui.sat||0)<150;if(sig!==ui.sig)ui.sat=now;ui.sig=sig;
+  /* Pastille de la barre du bas : part de l'ancien onglet pour glisser vers le nouveau (calcul gardé 150 ms si on redessine deux fois de suite). */
+  var idx=-1,k;for(k=0;k<NAV.length;k++)if(NAV[k][0]===on)idx=k;
+  if(!ui.navP||now-ui.navAt>150){
+    var st=ui.nav,cls='pill',from=st?st.i:Math.max(idx,0),to=idx<0?from:idx;
+    if(idx<0)cls+=' off';else{if(!st||st.off)cls+=' fresh';if(st&&st.i!==idx)cls+=' go';}
+    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+'" aria-hidden="true"></i>';ui.navAt=now;
+    ui.nav={i:to,off:idx<0};
+  }
   var fab=(r==='home'||r==='budget'||r==='depenses')?'<button class="fab" data-act="addExpense" aria-label="Ajouter une dépense">＋</button>':'';
   app.innerHTML='<div class="shell"><header class="top"><a class="brand" href="#/" aria-label="OSM Finance, retour à l\'accueil">'+logo('brandlogo')+'</a><div class="sp"></div>'+
     themeBtn('ibtn')+'<a class="ibtn'+(r==='astuces'?' on':'')+'" href="#/astuces" aria-label="Astuces">💡</a><a class="ibtn'+(r==='reglages'?' on':'')+'" href="#/reglages" aria-label="Réglages et aide">⚙️</a></header>'+
-    '<main class="main">'+body+'</main>'+fab+'</div>'+
-    '<nav class="nav" aria-label="Navigation principale">'+NAV.map(function(n){return '<a href="'+n[3]+'" class="'+(on===n[0]?'on':'')+'"'+(on===n[0]?' aria-current="page"':'')+'><span>'+n[1]+'</span>'+n[2]+'</a>';}).join('')+'</nav>';
+    '<main class="main'+(enter?' enter':'')+'">'+body+'</main>'+fab+'</div>'+
+    '<nav class="nav" aria-label="Navigation principale">'+ui.navP+NAV.map(function(n){return '<a href="'+n[3]+'" class="'+(on===n[0]?'on':'')+'"'+(on===n[0]?' aria-current="page"':'')+'><span>'+n[1]+'</span>'+n[2]+'</a>';}).join('')+'</nav>';
   document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,{depenses:'Dépenses',astuces:'Astuces',reglages:'Réglages',simuler:'Et si…',donnees:'Vos données'}[r]||'Accueil'])[2];
   if(r==='reglages')snapStatus();
 }
@@ -1957,7 +2116,7 @@ function render(){
 function openSheet(title,html,onSubmit){
   var root=$('#sheet-root');
   root.innerHTML='<div class="overlay" data-act="closeSheet"><form class="sheet" id="sheet-form" autocomplete="off" novalidate role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
-    '<div class="sheet-h"><h2>'+esc(title)+'</h2><button type="button" class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>'+html+'</form></div>';
+    '<div class="sheet-h"><h2>'+esc(title)+'</h2><button type="button" class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="sheet-b">'+html+'</div></form></div>';
   var form=$('#sheet-form');
   form.addEventListener('submit',function(ev){
     ev.preventDefault();
@@ -1965,9 +2124,15 @@ function openSheet(title,html,onSubmit){
     var sub=ev.submitter||null;
     if(onSubmit(data,sub)!==false){closeSheet();if(sub&&sub.dataset&&sub.dataset.again)setTimeout(function(){expenseSheet();},0);}
   });
-  setTimeout(function(){var f=form.querySelector('[autofocus]');if(f)f.focus();},60);
+  setTimeout(function(){var f=form.querySelector('[autofocus]');if(f&&!form.contains(document.activeElement))f.focus();},60);
 }
-function closeSheet(){$('#sheet-root').innerHTML='';}
+function closeSheet(){
+  var root=$('#sheet-root'),ov=root&&root.firstElementChild;if(!ov)return;
+  var vs=ov.querySelectorAll('video'),i;for(i=0;i<vs.length;i++){try{vs[i].pause();}catch(e){}}
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.innerHTML='';return;}
+  ov.classList.add('closing');
+  setTimeout(function(){if(root.firstElementChild===ov)root.innerHTML='';},200);
+}
 function delBtn(kind,id){return id?'<button type="button" class="btn danger" data-act="delItem" data-kind="'+kind+'" data-id="'+esc(id)+'">Supprimer</button>':'';}
 function needNum(v,label){var n=parseNum(v);if(isNaN(n)||n<0){toast('Écrivez un nombre positif pour « '+label+' »');return null;}return n;}
 function optNum(v){var n=parseNum(v);return isNaN(n)||n<0?0:n;}
@@ -2460,6 +2625,7 @@ window.addEventListener('resize',function(){
   if(ui.onb.mode==='tour'&&(!S||ui.onb.replay)){var sl=$('.slides');if(sl)sl.scrollLeft=ui.onb.slide*sl.clientWidth;}
 });
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
+document.addEventListener('touchstart',function(){},{passive:true});
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;});
 
 /* ───────────── Démarrage ───────────── */

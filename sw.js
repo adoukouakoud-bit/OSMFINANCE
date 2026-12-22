@@ -1,7 +1,7 @@
 /* OSM Finance — service worker : permet d'ouvrir l'appli sans connexion.
    Il ne met en cache que les fichiers de l'appli elle-même (jamais vos données,
    qui restent dans le stockage local de l'appareil). */
-var CACHE = 'osmfinance-v9';
+var CACHE = 'osmfinance-v10';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
