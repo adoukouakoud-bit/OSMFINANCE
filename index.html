@@ -1,0 +1,2169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem("osmfinance.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OSM Finance — Mes finances simples</title>
+<meta name="description" content="Suivez votre budget, vos dépenses, votre épargne et votre patrimoine. Vos données restent sur votre appareil.">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171C26" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OSM Finance">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme:light;
+  /* Surfaces et texte */
+  --bg:#F6F7FA;--card:#FFFFFF;--line:#E6E9F0;--field:#8A94A8;
+  --text:#181E2B;--muted:#5B6579;
+  /* Une seule couleur d'accent (boutons, liens, sélection) + sa version très claire */
+  --accent:#004AAD;--primary:#004AAD;--onprimary:#FFFFFF;--link:#004AAD;--tint:#EDF3FB;--tintline:#D3E2F5;
+  --blue:var(--accent);--s2:#E2702B;
+  --logo-b:#004AAD;--logo-t:#0097B2;--logo-a:#FFBD59;
+  /* États : barres, puis textes sur pastille */
+  --ok:#1F9D63;--warn:#C47D00;--bad:#D64545;
+  --green:#17693F;--greenb:#E5F5EC;--orange:#8A4F06;--orangeb:#FDF1DB;--red:#A52A24;--redb:#FCE9E7;--info:#0B47A6;--infob:#E9F1FC;
+  /* Graphiques : couleurs par type de placement */
+  --c1:#004AAD;--c2:#0F9D8A;--c3:#7B5CE0;--c4:#D98E04;--c5:#8A94A8;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){color-scheme:dark;
+  --bg:#0E1219;--card:#171C26;--line:#262D3B;--field:#657189;
+  --text:#E8EBF2;--muted:#9AA4B8;
+  --accent:#4C86FF;--primary:#2A68E4;--onprimary:#FFFFFF;--link:#86AEFF;--tint:#13243D;--tintline:#223A5C;
+  --s2:#E57F3C;
+  --ok:#2FAE73;--warn:#E0A020;--bad:#EF6A62;
+  --green:#6EDBA4;--greenb:#123325;--orange:#F2C36B;--orangeb:#35280F;--red:#FF9C94;--redb:#3B1A19;--info:#8DB4FF;--infob:#14294A;
+  --c1:#4C86FF;--c2:#22AE9A;--c3:#9D86F5;--c4:#CC8F10;--c5:#7E8AA0;--logo-b:#4C86FF;--logo-t:#14B3CC}
+}
+/* Choix « Sombre » : mêmes couleurs, quel que soit le réglage du téléphone */
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0E1219;--card:#171C26;--line:#262D3B;--field:#657189;
+  --text:#E8EBF2;--muted:#9AA4B8;
+  --accent:#4C86FF;--primary:#2A68E4;--onprimary:#FFFFFF;--link:#86AEFF;--tint:#13243D;--tintline:#223A5C;
+  --s2:#E57F3C;
+  --ok:#2FAE73;--warn:#E0A020;--bad:#EF6A62;
+  --green:#6EDBA4;--greenb:#123325;--orange:#F2C36B;--orangeb:#35280F;--red:#FF9C94;--redb:#3B1A19;--info:#8DB4FF;--infob:#14294A;
+  --c1:#4C86FF;--c2:#22AE9A;--c3:#9D86F5;--c4:#CC8F10;--c5:#7E8AA0;--logo-b:#4C86FF;--logo-t:#14B3CC}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+::placeholder{color:var(--muted);opacity:1}
+button{cursor:pointer;background:none;border:0;text-align:left}
+a{color:var(--link)}
+.num{font-variant-numeric:tabular-nums;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
+small,.small{font-size:13px}
+.muted{color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+/* Barre du haut */
+.top{position:sticky;top:0;z-index:20;background:var(--card);color:var(--text);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px}
+.brand{display:block;width:70px;flex:none;color:var(--text);text-decoration:none}
+/* Logo OSM : trois teintes de la marque ; « FINANCE » s'étale sur la largeur du mot OSM. */
+.lockup{display:flex;flex-direction:column;align-items:stretch;gap:.34em;font-size:12px}
+.lockup .wm{display:block;width:100%;height:auto;overflow:visible}
+.lockup .fin{display:flex;justify-content:space-between;font-weight:800;line-height:1;color:var(--logo-b);font-size:1em;letter-spacing:0}
+.lockup.big{width:176px;font-size:17px;margin:0 0 22px -2px}
+.lockup.mini{width:92px;font-size:9.5px;margin:0 auto}
+.lockup.brandlogo{font-size:9px}
+.top .sp{flex:1}
+.themefab{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;text-align:center}
+.welcome{position:relative}
+.ibtn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;color:var(--text);text-decoration:none}
+.ibtn:active,.ibtn.on{background:var(--bg)}
+
+/* Mise en page */
+.shell{min-height:100dvh;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.main{max-width:760px;margin:0 auto;padding:14px 16px 24px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:17px}
+.sec{margin:20px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec h2{font-size:17px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.group>*+*{border-top:1px solid var(--line)}
+.pad{padding:14px 16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;min-height:56px;color:inherit;text-decoration:none}
+button.row:active,a.row:active{background:var(--bg)}
+.ico{width:38px;height:38px;border-radius:11px;background:var(--bg);display:grid;place-items:center;font-size:19px;flex:none}
+.grow{flex:1;min-width:0}
+.r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r1 b{font-weight:600}
+.amt{font-weight:600;white-space:nowrap}
+.sub{display:block;font-size:13px;color:var(--muted)}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;background:var(--bg);font-weight:700}
+.total b{font-size:17px}
+
+/* Barres */
+.bar{display:block;height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar.thin{height:5px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}.bar i.info{background:var(--accent)}.bar i.time{background:var(--muted)}
+
+/* Pastilles */
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-top:6px}
+.chip.ok{background:var(--greenb);color:var(--green)}.chip.warn{background:var(--orangeb);color:var(--orange)}
+.chip.bad{background:var(--redb);color:var(--red)}.chip.info{background:var(--infob);color:var(--info)}
+
+/* Résumé du mois */
+.mswitch{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.mswitch b{font-size:18px}
+.mswitch button{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
+.mswitch .now{font-size:12px;color:var(--link);display:block;text-align:center}
+.hero{background:var(--tint);border:1px solid var(--tintline);color:var(--text);border-radius:20px;padding:20px 20px 16px;margin-bottom:12px}
+.hero .h-l{font-size:14px;color:var(--muted)}
+.hero .h-v{font-size:44px;font-weight:800;line-height:1.1;margin:2px 0 4px;color:var(--text);letter-spacing:-.5px}
+.hero .h-v.neg{color:var(--red)}
+.hero .h-s{font-size:15px;color:var(--text)}
+.hero .h-s b{color:var(--link)}
+.pace{margin-top:16px}
+.pace .pl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px}
+.pace .pl b{color:var(--text)}
+.hero .bar{background:var(--tintline)}
+.hero .bar i.time{background:var(--muted)}
+.hero .h-msg{margin-top:12px;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--tintline);padding:8px 12px;border-radius:10px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px}
+.trio>div{padding:12px 12px}
+.trio>div+div{border-left:1px solid var(--line)}
+.trio .k-l{font-size:12px;color:var(--muted)}
+.trio .k-v{font-size:18px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.trio .k-v.neg{color:var(--red)}
+.tip{background:var(--tint);border:1px solid var(--tintline);border-radius:14px;padding:14px 16px}
+.tip b{display:block;margin-bottom:4px}
+.tip.sum b{display:inline;margin:0}
+.banner{background:var(--orangeb);color:var(--orange);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.banner button{font-weight:700;text-decoration:underline;color:inherit}
+.hq{display:flex;flex-direction:column;gap:2px;padding:12px 16px}
+.hq .chip{align-self:flex-start;margin-top:4px}
+
+/* Donut */
+.donut{display:flex;align-items:center;gap:16px;padding:14px 16px;flex-wrap:wrap}
+.donut svg{width:132px;height:132px;flex:none;transform:rotate(0deg)}
+.legend{flex:1;min-width:140px;display:grid;gap:6px;font-size:14px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:11px;height:11px;border-radius:3px;flex:none}
+.legend span:last-child{margin-left:auto;font-weight:600;white-space:nowrap;padding-left:6px}
+
+/* Boutons et formulaires */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);font-weight:600;font-size:15px;background:var(--card);color:var(--text);min-height:46px;text-decoration:none;text-align:center}
+.btn.primary{background:var(--primary);color:var(--onprimary);border-color:var(--primary)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:14px;white-space:nowrap;flex:none}
+.btn.big{width:100%;margin-top:10px;min-height:52px;font-size:16px}
+.btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:15;width:58px;height:58px;border-radius:50%;background:var(--primary);color:var(--onprimary);font-size:30px;font-weight:700;display:grid;place-items:center;box-shadow:0 6px 18px rgba(24,30,43,.25)}
+.fab:active{transform:scale(.96)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;text-align:center;padding:9px;border-radius:10px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(24,30,43,.14)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chips button.on{background:var(--primary);color:var(--onprimary);border-color:var(--primary)}
+.search{width:100%;padding:11px 14px;border:1px solid var(--field);border-radius:12px;background:var(--card);margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--muted);margin-top:14px;font-weight:600}
+input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid var(--field);border-radius:12px;background:var(--card);color:var(--text);font-size:16px}
+.check{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:15px;color:var(--text);font-weight:500}
+.lbl{font-size:13px;color:var(--muted);margin-top:16px;font-weight:600}
+.dur,.dur2{display:grid;grid-template-columns:1fr 104px;gap:8px}
+.dur2{grid-template-columns:1fr 110px}
+.sheet .seg{margin:6px 0 0}
+.dbar{position:relative}.dbar i{position:absolute;left:0;top:0;border-radius:0}.dbar i.def{background:var(--warn);opacity:.45}.dbar i.done{background:var(--accent)}
+.dnote{display:block;margin-top:4px}
+.chip.wrap{border-radius:12px;padding:5px 10px;line-height:1.35}
+.updbar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(env(safe-area-inset-top) + 8px);z-index:70;display:flex;gap:10px;align-items:center;background:var(--infob);color:var(--info);border:1px solid var(--tintline);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px;font-weight:600;max-width:calc(100vw - 20px);box-shadow:0 6px 20px rgba(10,20,40,.18)}
+.updbar .x2{flex:none;width:30px;height:30px;border-radius:50%;font-size:15px;color:var(--info);line-height:1}
+.updbar .btn{margin:0;white-space:nowrap}
+.row.snap .btn{margin:0;flex:none}
+.check input{width:22px;height:22px;margin:0}
+.day{font-size:13px;color:var(--muted);margin:14px 4px 6px;text-transform:capitalize}
+.empty{padding:28px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);margin-bottom:4px;font-size:16px}
+
+/* Feuille (formulaire) */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:6px 18px calc(20px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);padding:12px 0 4px}
+.sheet-h .x{width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Bilan : année, comparaison */
+.ysw{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.ysw b{font-size:22px}
+.ysw button{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
+.ysw button:disabled{opacity:.3;cursor:default}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.col{display:flex;flex-direction:column;gap:4px;padding:0;text-align:center;color:inherit;min-width:0}
+.col .stack{position:relative;height:150px;display:flex;flex-direction:column-reverse;background:var(--bg);border-radius:6px}
+.col .stack i{display:block;width:100%}
+.col .lv{background:var(--blue)}
+.col .sv{background:var(--ok);border-radius:4px 4px 0 0}
+.col .inc{position:absolute;left:-1px;right:-1px;height:2px;background:var(--s2);z-index:2}
+.col em,.ini{font-style:normal;font-size:11px;color:var(--muted);text-align:center}
+.col:not(.off) em{color:var(--text);font-weight:700}
+button.col:active .stack{outline:2px solid var(--accent)}
+.pair{display:flex;align-items:flex-end;gap:2px;height:150px;background:var(--bg);border-radius:6px;padding:0 2px}
+.pair i{display:block;flex:1;border-radius:3px 3px 0 0;min-width:0}
+.pair .a{background:var(--accent)}.pair .b{background:var(--s2)}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tr{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+.tr>:not(:first-child){text-align:right}
+.tr.h{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg)}
+.tr.t{background:var(--bg);font-weight:700}
+.tr .dim{color:var(--muted)}
+.tr .neg{color:var(--red)}
+.tr .chip{margin:0;padding:2px 7px;white-space:nowrap}
+.trb{display:block;width:100%;padding:0;color:inherit}
+.trb:active{background:var(--bg)}
+.cc{padding:10px 14px}
+.cc .r1{align-items:center}
+.cc .sub{margin-top:2px}
+.cc .chip{white-space:nowrap;flex:none;margin:0}
+.nw{white-space:nowrap}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{margin-top:0}
+.pick select{font-size:15px;padding:10px 8px}
+.wsvg{display:block;width:100%;height:120px;margin:8px 0 4px}
+
+@media (max-width:360px){.r1 .nw{font-size:12.5px}.trio>div{padding:12px 9px}.trio .k-v{font-size:15.5px;white-space:nowrap}.seg button{font-size:13.5px;padding:9px 4px}.pick select{font-size:14px;padding:10px 6px}.tr{padding:10px 8px;gap:4px;font-size:13px}}
+
+/* Navigation */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;text-decoration:none;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:-.1px;min-width:0}
+@media (min-width:420px){.nav a{font-size:11px}}
+.nav a span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.7}
+.nav a.on{color:var(--link)}
+.nav a.on span{filter:none;opacity:1}
+.nav a.on::after{content:"";width:22px;height:3px;border-radius:3px;background:var(--accent);margin-top:2px}
+@media (min-width:900px){
+  .shell{padding-left:220px;padding-bottom:40px}
+  .nav{top:62px;right:auto;width:220px;grid-template-columns:1fr;align-content:start;padding:14px 10px 10px;border-top:0;border-right:1px solid var(--line)}
+  .nav a{flex-direction:row;gap:12px;padding:12px 14px;font-size:15px;border-radius:12px}
+  .nav a.on{background:var(--tint)}
+  .nav a.on::after{display:none}
+  .top{position:fixed;left:0;right:0;padding-left:24px;padding-right:16px}
+  .main{padding-top:78px}
+  .fab{bottom:28px;right:28px}
+  .overlay{align-items:center}
+  .sheet{border-radius:22px}
+}
+
+/* Accueil / bienvenue */
+.welcome{max-width:520px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 22px 40px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+.logo{width:68px;height:68px;border-radius:20px;background:var(--primary);color:var(--onprimary);display:grid;place-items:center;font-size:21px;font-weight:800;letter-spacing:.02em;margin-bottom:18px}
+.logo.soft{background:var(--tint);border:1px solid var(--tintline);font-size:34px;letter-spacing:0}
+.welcome h1{font-size:28px;margin:0 0 8px}
+.welcome ul{list-style:none;padding:0;margin:18px 0 8px;display:grid;gap:12px}
+.welcome li{display:flex;gap:12px;align-items:flex-start}
+.welcome li span:first-child{font-size:22px}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";float:right;color:var(--muted)}
+details[open] summary::after{content:"－"}
+details .pad{padding-top:0}
+details ol,details ul{padding-left:20px;display:grid;gap:6px}
+dl.lex{display:grid;gap:8px}dl.lex dt{font-weight:700}dl.lex dd{margin:0 0 4px;color:var(--muted)}
+
+/* Premier lancement : visite en diapositives + questionnaire */
+.cta{flex-direction:column;gap:2px;padding:12px 16px}
+.cta small{font-weight:500;font-size:12.5px;opacity:1}
+.btn.link{border:0;background:none;color:var(--link);min-height:44px;width:100%;margin-top:6px}
+.welcome .help{margin-top:16px}
+.welcome .topback{align-self:flex-start;margin:-14px 0 10px -6px;padding:10px 6px;min-height:44px;font-weight:600;color:var(--link)}
+.help{font-size:14px;color:var(--text);background:var(--tint);border:1px solid var(--tintline);padding:10px 14px;border-radius:12px}
+.tour{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--card)}
+.onb-top{display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 12px 0 20px;min-height:52px;max-width:560px;width:100%;margin:0 auto}
+.onb-top .cnt{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.onb-top .skip{padding:10px 10px;min-height:44px;font-weight:600;color:var(--link)}
+.slides{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;width:100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;padding:24px 20px 14px}
+.slide-in{max-width:480px;margin:0 auto}
+.slide h1{font-size:24px;line-height:1.2;margin:24px 0 8px}
+.slide .sp-p{color:var(--muted);font-size:16px}
+.mock{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:14px 12px 12px;box-shadow:0 10px 30px rgba(24,30,43,.12);pointer-events:none;user-select:none;-webkit-user-select:none}
+.mock.hasfab{margin-bottom:30px}
+.mock .badge{position:absolute;top:-11px;left:18px;z-index:2;background:var(--infob);color:var(--info);border:1px solid var(--tintline);font-size:11px;font-weight:800;letter-spacing:.08em;padding:3px 11px;border-radius:99px}
+.mock .hero,.mock .group,.mock .trio{margin:0}
+.mock .group+.group,.mock .group+.tip,.mock .tip+.group,.mock .trio+.group,.mock .group+.trio{margin-top:10px}
+.mock .row{min-height:0;padding:10px 12px}
+.mock .day{margin:2px 4px 6px}
+.mock .total{padding:10px 12px}
+.fakefab{position:absolute;right:16px;bottom:-24px;width:52px;height:52px;border-radius:50%;background:var(--primary);color:var(--onprimary);display:grid;place-items:center;font-size:28px;font-weight:700;box-shadow:0 6px 16px rgba(24,30,43,.25)}
+.cmp{padding:10px 14px}
+.cmp .r1{align-items:center}
+.cmp .chip{margin:0;white-space:nowrap}
+.cmp .bar{margin-top:5px}
+.fakein{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted)}
+.dots{display:flex;justify-content:center;gap:0;padding:4px 0 0}
+.dot{width:22px;height:26px;display:grid;place-items:center;padding:0}
+.dot::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
+.dot.on::before{width:22px;background:var(--accent)}
+.onb-bot{display:flex;gap:10px;padding:10px 18px calc(14px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto}
+.onb-bot .btn{min-height:50px}
+.onb-bot .btn.primary{flex:1}
+@media (prefers-reduced-motion:reduce){.dot::before{transition:none}}
+.wiz{max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 18px 0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.wiz>form,.wiz>.wiz-body{flex:1;display:flex;flex-direction:column}
+.wiz-body{flex:1;padding-bottom:16px}
+.wiz-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:48px}
+.wiz-top .back{min-height:44px;padding:0 4px;font-weight:600;color:var(--link)}
+.wiz-top .back.r{justify-self:end;color:var(--muted)}
+.wiz-top .pg{font-size:13px;font-weight:700;color:var(--muted);text-align:center}
+.wiz .bar{margin:2px 0 10px}
+.q-ico{font-size:40px;line-height:1;margin-top:12px}
+.wiz h1{font-size:25px;line-height:1.2;margin:8px 0 6px}
+.q-p{color:var(--muted)}
+.wiz label{font-size:14px}
+.inw{position:relative;display:block;margin-top:5px}
+.inw input{margin-top:0!important;padding-right:34px}
+.inw.u input{padding-right:56px}
+.inw i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none}
+.wgrp{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px}
+.wgrp>b{display:block}
+.wgrp label{margin-top:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wiz .help{margin-top:16px}
+.wiz-bot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(14px + env(safe-area-inset-bottom));margin-top:auto}
+.wiz-bot .btn.big{margin-top:0}
+.recap{margin-top:16px;background:var(--tint);border:1px solid var(--tintline);color:var(--text);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.recap div{display:flex;justify-content:space-between;gap:10px}
+.recap span{color:var(--muted)}
+.recap b{color:var(--text)}
+.live{margin-top:14px;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600}
+.live.ok{background:var(--greenb);color:var(--green)}.live.warn{background:var(--orangeb);color:var(--orange)}.live.info{background:var(--infob);color:var(--info)}
+@media (max-height:700px){
+  .slide{padding-top:18px}
+  .slide-in{display:flex;flex-direction:column}
+  .slide-in h1{order:1;margin:2px 0 6px;font-size:21px}
+  .slide-in .sp-p{order:2;font-size:15px}
+  .slide-in .mock{order:3;margin-top:24px}
+  .welcome{justify-content:flex-start;padding-top:calc(24px + env(safe-area-inset-top))}
+  .welcome ul{gap:8px;margin:12px 0 4px}
+  .welcome .logo{margin-bottom:12px}
+  .welcome .lockup.big{width:140px;font-size:13.5px;margin-bottom:14px}
+}
+@media (max-width:360px){.two{gap:8px}.slide h1{font-size:22px}.wiz h1{font-size:23px}.mock .row{padding:9px 10px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="osm-wm" viewBox="0 0 300.5 127.5"><path style="fill:var(--logo-b)" fill-rule="evenodd" d="M50.9 118.3C50.2 118.2 48.8 118.0 47.9 117.8C46.9 117.7 45.9 117.5 45.6 117.5C45.3 117.5 44.5 117.3 43.8 117.2C43.1 117.0 42.0 116.7 41.2 116.5C39.6 116.1 37.5 115.4 36.4 114.9C35.9 114.7 35.4 114.5 35.2 114.5C35.0 114.5 34.6 114.3 34.2 114.1C33.9 113.9 33.2 113.6 32.7 113.4C32.3 113.3 31.8 113.1 31.7 112.9C31.5 112.8 31.2 112.6 30.8 112.5C30.5 112.4 30.1 112.2 30.0 112.1C29.9 112.0 29.3 111.7 28.9 111.4C27.4 110.6 27.1 110.5 25.9 109.6C25.2 109.1 24.5 108.6 24.3 108.5C22.8 107.6 18.7 104.0 16.9 102.2C15.2 100.5 11.9 96.5 10.6 94.7C9.2 92.6 8.9 92.3 7.4 89.6C5.9 86.8 3.9 82.5 3.3 80.4C3.2 79.9 2.9 78.9 2.7 78.3C2.1 76.5 1.6 74.6 1.5 73.6C1.4 73.0 1.1 71.7 0.9 70.6C-0.1 65.5 -0.1 53.6 0.9 48.4C1.1 47.2 1.4 45.8 1.5 45.3C1.6 44.3 2.2 42.4 2.7 40.8C2.9 40.2 3.1 39.4 3.3 38.9C3.4 38.5 3.6 37.8 3.8 37.4C4.0 37.0 4.3 36.3 4.4 35.9C4.6 35.3 4.8 34.9 5.3 34.6C5.9 34.1 7.3 33.5 7.8 33.5C8.0 33.5 9.9 32.6 11.8 31.6C12.3 31.3 13.1 30.9 13.4 30.7C14.8 30.0 16.0 29.2 17.5 27.9C18.4 27.2 19.5 26.2 20.1 25.8C21.5 24.7 22.3 23.9 23.3 22.5C23.8 21.8 24.7 20.8 25.2 20.2C26.4 18.8 27.3 17.5 27.3 17.3C27.3 17.2 27.6 16.8 27.8 16.4C28.1 16.0 28.3 15.6 28.3 15.5C28.3 15.4 28.6 15.0 28.8 14.6C29.1 14.2 29.3 13.7 29.3 13.6C29.3 13.5 29.5 13.2 29.6 13.0C30.3 12.2 31.2 10.2 31.3 9.2C31.4 8.7 31.6 8.2 31.7 8.1C31.7 8.0 31.9 7.5 32.1 7.0C32.3 6.5 32.5 6.0 32.6 5.9C32.8 5.7 34.9 4.5 35.2 4.5C35.2 4.5 35.8 4.3 36.4 4.0C36.9 3.8 37.7 3.5 38.0 3.4C38.2 3.4 38.8 3.2 39.1 3.0C39.5 2.8 40.3 2.6 40.9 2.4C41.5 2.3 42.3 2.1 42.6 1.9C42.9 1.8 43.7 1.6 44.4 1.5C45.0 1.4 46.2 1.2 46.9 1.0C48.2 0.7 52.2 0.3 56.3 0.1C59.2 -0.1 66.7 0.5 68.6 1.0C69.3 1.2 70.5 1.4 71.2 1.5C71.9 1.6 72.5 1.8 72.7 1.9C72.9 1.9 73.7 2.2 74.5 2.4C76.2 2.9 78.5 3.7 79.5 4.2C79.8 4.3 80.2 4.5 80.3 4.5C80.5 4.5 81.0 4.7 83.1 5.8C83.4 5.9 84.0 6.3 84.5 6.6C85.0 6.8 85.7 7.2 86.1 7.4C86.5 7.6 86.9 7.9 87.2 8.1C87.4 8.3 87.9 8.6 88.2 8.8C89.5 9.5 89.9 9.8 91.4 11.0C92.3 11.7 93.4 12.5 93.8 12.8C95.2 13.8 100.1 18.8 101.7 20.8C102.5 21.8 103.6 23.1 104.0 23.5C104.3 23.9 104.7 24.3 104.7 24.3C104.7 24.4 104.8 24.7 105.1 25.0C107.0 27.9 107.3 28.5 107.3 28.6C107.3 28.7 107.5 29.1 107.8 29.4C108.1 29.8 108.3 30.3 108.4 30.5C108.5 30.7 108.7 31.1 108.8 31.3C109.0 31.5 109.2 32.0 109.3 32.3C109.5 32.6 109.7 33.2 109.9 33.5C110.2 33.9 110.3 34.3 110.3 34.4C110.3 34.5 110.5 35.0 110.7 35.4C111.0 35.9 111.3 36.7 111.5 37.2C111.6 37.7 111.9 38.4 112.1 38.8C112.8 40.9 113.9 45.1 114.2 46.8C115.2 53.0 115.2 53.4 115.3 59.3C115.3 63.9 115.3 65.2 115.1 65.7C115.0 66.0 114.8 67.3 114.6 68.6C114.4 69.9 114.2 71.6 114.0 72.4C113.8 73.2 113.5 74.6 113.3 75.3C113.2 76.1 112.9 77.2 112.7 77.8C112.5 78.3 112.2 79.1 112.1 79.5C111.5 81.3 111.1 82.5 110.7 83.2C110.5 83.6 110.3 84.1 110.3 84.2C110.3 84.3 109.8 85.5 109.2 86.7C108.5 88.0 108.0 89.2 108.0 89.3C108.0 89.4 107.9 89.5 107.8 89.5C107.8 89.5 107.5 89.8 107.4 90.2C107.2 90.6 106.9 91.0 106.8 91.1C106.6 91.3 106.5 91.5 106.5 91.6C106.5 91.7 106.3 92.1 106.0 92.5C105.7 92.9 105.3 93.4 105.2 93.5C102.6 97.8 96.9 103.8 92.4 107.2C91.9 107.6 91.4 108.0 91.3 108.2C91.3 108.3 91.0 108.4 90.8 108.5C90.6 108.5 90.3 108.7 90.1 108.9C89.8 109.1 89.4 109.4 89.1 109.6C88.8 109.8 88.1 110.2 87.6 110.5C86.2 111.4 84.9 112.1 83.2 112.9C80.3 114.3 79.9 114.5 79.7 114.5C79.5 114.5 79.1 114.7 78.6 114.9C78.2 115.1 77.5 115.4 77.1 115.5C76.6 115.6 75.9 115.8 75.6 116.0C75.2 116.2 74.6 116.4 74.2 116.4C73.9 116.5 72.9 116.7 72.2 116.9C71.4 117.1 70.0 117.4 69.0 117.6C68.0 117.7 66.6 118.0 65.9 118.1C64.4 118.4 53.2 118.6 50.9 118.3ZM171.3 106.2C171.4 104.6 171.5 103.2 172.0 98.8C172.1 98.0 172.2 96.1 172.3 94.6C172.4 93.0 172.6 90.5 172.8 89.1C173.0 87.6 173.2 85.1 173.3 83.5C173.5 80.6 173.9 76.9 174.2 75.6C174.4 74.3 174.3 75.8 174.0 78.6C173.8 80.1 173.6 82.9 173.4 84.9C173.3 86.9 173.1 89.4 172.9 90.5C172.8 91.6 172.5 94.1 172.4 95.9C172.2 98.9 171.7 104.5 171.4 107.1C171.3 107.8 171.2 107.6 171.3 106.2ZM63.7 92.8C69.2 91.8 72.5 90.2 76.1 87.1C78.3 85.3 79.5 83.8 81.8 80.2C82.6 78.8 84.2 75.4 84.4 74.6C84.5 74.3 84.7 73.8 84.8 73.4C85.1 72.8 85.3 72.2 86.1 69.1C87.1 64.9 87.4 58.0 86.7 53.4C86.5 52.0 86.3 50.6 86.2 50.2C86.2 49.8 86.0 49.0 85.8 48.6C85.7 48.2 85.5 47.4 85.4 47.0C85.3 46.6 85.1 45.9 84.9 45.4C84.7 45.0 84.5 44.4 84.4 44.1C84.3 43.6 83.6 42.0 83.0 40.9C82.0 38.9 81.5 38.2 80.4 36.5C78.4 33.5 74.4 29.7 71.8 28.5C71.4 28.3 71.0 28.1 70.8 27.9C70.7 27.8 70.3 27.6 69.9 27.5C69.5 27.4 69.0 27.2 68.7 27.0C68.3 26.8 67.6 26.6 67.2 26.5C66.7 26.4 65.8 26.2 65.3 26.0C62.5 25.0 52.8 25.1 49.9 26.1C49.2 26.3 48.5 26.5 48.3 26.5C48.1 26.5 47.5 26.7 47.1 26.9C46.6 27.1 46.0 27.4 45.6 27.5C45.2 27.6 44.7 27.9 44.4 28.1C44.0 28.3 43.7 28.5 43.6 28.5C43.4 28.5 42.0 29.5 40.6 30.5C38.4 32.2 35.4 35.6 33.8 38.3C33.4 38.9 33.0 39.6 32.8 39.8C32.7 40.1 32.5 40.5 32.3 40.8C32.2 41.2 31.9 41.8 31.6 42.3C31.4 42.8 31.2 43.3 31.2 43.4C31.2 43.5 31.0 44.0 30.8 44.4C30.5 44.9 30.3 45.4 30.3 45.5C30.3 45.7 30.1 46.4 29.9 47.0C29.7 47.7 29.4 48.8 29.2 49.6C29.1 50.3 28.9 51.4 28.7 52.1C28.1 55.0 28.2 64.1 28.9 67.7C29.1 68.8 29.4 70.1 29.4 70.5C29.5 70.9 29.7 71.7 29.9 72.3C30.1 72.9 30.3 73.8 30.4 74.1C30.5 74.5 30.6 74.9 30.7 74.9C30.8 75.0 31.0 75.5 31.2 76.0C31.5 77.1 32.3 78.9 32.9 79.8C33.1 80.0 33.3 80.4 33.4 80.5C33.8 81.7 37.5 85.7 40.1 87.8C41.4 88.8 43.9 90.4 44.7 90.6C44.9 90.6 45.3 90.8 45.5 90.9C46.2 91.4 48.9 92.2 51.2 92.7C54.6 93.3 54.4 93.3 57.7 93.3C60.3 93.3 60.9 93.3 63.7 92.8Z"/><path style="fill:var(--logo-t)" fill-rule="evenodd" d="M127.3 123.3C126.6 123.3 125.3 123.1 124.5 122.9C123.7 122.8 122.4 122.6 121.6 122.5C120.8 122.4 119.4 122.1 118.7 121.9C117.9 121.7 116.8 121.5 116.2 121.3C115.6 121.2 114.9 121.0 114.7 120.9C114.4 120.8 113.8 120.6 113.3 120.5C112.7 120.4 111.9 120.1 111.4 119.9C111.0 119.7 110.4 119.5 110.2 119.5C110.0 119.5 109.6 119.3 109.1 119.1C108.7 118.9 108.1 118.6 107.7 118.5C107.4 118.4 106.9 118.2 106.7 118.0C106.5 117.8 106.0 117.6 105.7 117.5C105.4 117.4 104.9 117.2 104.7 117.0C104.4 116.9 104.0 116.6 103.7 116.5C103.3 116.4 102.9 116.1 102.7 116.0C102.4 115.8 101.9 115.6 101.5 115.4C101.1 115.2 100.3 114.7 99.7 114.4C99.2 114.1 98.5 113.7 98.2 113.6C97.9 113.4 97.4 113.1 97.1 112.9C96.8 112.7 96.4 112.5 96.3 112.4C96.1 112.4 95.8 112.2 95.5 112.0C95.3 111.8 94.3 111.1 93.4 110.4C90.8 108.5 90.7 108.4 92.4 107.2C96.9 103.8 102.6 97.8 105.2 93.5C105.3 93.4 105.7 92.9 106.0 92.5C106.3 92.1 106.5 91.7 106.5 91.6C106.5 91.5 106.6 91.3 106.8 91.1C106.9 91.0 107.2 90.6 107.4 90.2C107.8 89.3 108.0 89.3 108.6 89.9C108.8 90.2 109.1 90.5 109.2 90.5C109.4 90.5 109.6 90.6 109.7 90.8C109.8 90.9 110.2 91.2 110.7 91.4C111.1 91.7 112.0 92.2 112.7 92.6C113.4 93.0 114.0 93.4 114.2 93.4C114.3 93.5 114.6 93.6 114.8 93.8C115.7 94.3 120.4 96.5 120.5 96.5C120.7 96.5 121.1 96.7 121.5 96.9C121.9 97.2 122.6 97.4 123.0 97.5C123.4 97.6 124.1 97.9 124.6 98.1C125.0 98.3 125.6 98.5 125.8 98.5C126.0 98.5 126.9 98.7 127.8 98.9C129.3 99.4 129.7 99.4 132.8 99.4C135.5 99.4 136.5 99.3 137.4 99.1C138.1 98.9 139.1 98.7 139.8 98.6C140.9 98.4 142.3 97.8 143.3 97.3C143.6 97.1 144.0 96.9 144.4 96.7C145.3 96.1 147.0 94.2 147.6 92.8C148.6 90.6 148.8 86.2 147.9 84.9C147.7 84.6 147.5 84.3 147.4 84.1C147.3 83.6 146.0 82.1 145.0 81.3C143.6 80.1 141.3 78.5 141.1 78.5C141.0 78.5 140.7 78.3 140.5 78.1C139.8 77.7 139.4 77.5 136.0 75.8C133.7 74.6 132.0 73.8 128.2 72.0C125.9 70.9 120.3 68.1 119.5 67.6C117.6 66.5 117.4 66.4 116.8 65.9C116.4 65.6 116.0 65.3 115.7 65.3C115.5 65.3 115.3 65.2 115.3 65.0C115.2 52.5 115.3 53.6 114.2 46.8C113.9 45.1 112.8 40.9 112.1 38.8C111.9 38.4 111.6 37.7 111.5 37.2C111.3 36.7 111.0 35.9 110.7 35.4C110.5 35.0 110.3 34.5 110.3 34.4C110.3 34.3 110.2 33.9 109.9 33.5C109.7 33.2 109.5 32.6 109.3 32.3C109.2 32.0 109.0 31.5 108.8 31.3C108.7 31.1 108.5 30.7 108.4 30.5C108.3 30.3 108.1 29.8 107.8 29.4C107.5 29.1 107.3 28.7 107.3 28.6C107.3 28.5 107.0 27.9 105.1 25.0C104.6 24.4 104.6 24.0 104.8 24.0C104.9 24.0 105.1 23.7 105.3 23.4C105.4 23.0 105.7 22.5 105.9 22.2C106.2 21.9 106.3 21.6 106.3 21.6C106.3 21.4 107.7 19.7 109.1 18.1C112.2 14.6 117.0 11.0 121.0 9.1C123.4 7.9 124.3 7.5 124.8 7.4C125.1 7.3 125.7 7.2 126.0 7.0C126.3 6.8 127.0 6.6 127.6 6.5C128.1 6.4 129.0 6.2 129.6 6.0C130.6 5.7 132.0 5.5 136.1 5.2C139.2 4.9 146.9 5.4 149.1 6.0C149.7 6.2 150.8 6.4 151.5 6.5C152.3 6.6 153.3 6.8 153.8 7.0C154.3 7.2 155.2 7.4 155.8 7.6C156.4 7.7 157.4 8.0 158.0 8.2C158.6 8.4 159.7 8.8 160.5 9.0C161.3 9.3 162.3 9.7 162.8 9.9C163.2 10.0 163.8 10.3 164.1 10.4C164.4 10.5 165.0 10.7 165.4 10.9C165.9 11.1 166.6 11.5 167.0 11.6C167.4 11.8 167.9 12.1 168.0 12.1C168.1 12.2 168.8 12.6 169.5 13.0C170.2 13.4 171.0 13.9 171.2 14.1C171.5 14.3 172.1 14.7 172.6 15.1C173.2 15.5 173.5 15.8 173.5 16.1C173.5 16.4 171.4 20.8 170.7 22.0C170.6 22.1 170.4 22.6 170.2 23.0C170.0 23.4 169.8 23.9 169.7 24.0C169.6 24.1 169.4 24.5 169.2 24.9C169.0 25.3 168.8 25.8 168.6 26.2C168.4 26.5 168.2 26.9 168.1 27.1C168.0 27.3 167.0 29.2 165.9 31.4C164.8 33.6 163.8 35.6 163.6 35.9C163.2 36.5 162.7 36.5 162.1 35.9C161.9 35.7 161.6 35.5 161.4 35.5C161.3 35.5 160.9 35.3 160.6 35.0C160.2 34.7 159.9 34.5 159.8 34.5C159.7 34.5 159.3 34.3 159.0 34.1C158.7 33.9 158.1 33.6 157.8 33.5C157.4 33.4 156.8 33.1 156.4 32.9C156.1 32.7 155.6 32.5 155.5 32.5C155.3 32.5 154.9 32.3 154.4 32.1C154.0 31.9 153.1 31.6 152.6 31.4C152.0 31.2 151.2 30.9 150.8 30.8C146.4 29.2 141.4 28.5 138.2 28.8C136.0 29.1 133.6 29.6 132.7 30.1C132.3 30.3 131.8 30.5 131.7 30.5C131.5 30.5 130.5 31.2 129.5 32.2C127.6 33.8 126.6 36.2 126.6 38.8C126.6 43.3 129.6 45.9 142.4 52.0C143.0 52.3 143.7 52.6 144.0 52.7C144.4 52.8 144.7 52.9 144.8 53.1C144.9 53.2 145.4 53.4 145.8 53.5C146.2 53.6 146.7 53.8 146.8 53.9C147.0 54.1 147.4 54.3 147.8 54.4C148.2 54.6 149.0 54.9 149.5 55.1C150.0 55.3 150.9 55.8 151.5 56.0C152.8 56.7 153.3 56.9 153.8 57.1C153.9 57.2 154.4 57.5 154.8 57.7C155.9 58.2 156.8 58.7 157.6 59.2C157.9 59.5 158.3 59.7 158.4 59.7C158.5 59.7 158.7 59.8 158.8 59.9C159.0 60.1 159.4 60.3 159.7 60.5C160.1 60.7 160.6 61.0 160.8 61.2C161.1 61.4 161.7 61.9 162.2 62.3C162.8 62.7 163.6 63.3 164.1 63.7C165.4 64.6 169.3 68.3 170.3 69.5C171.4 70.7 173.3 73.3 173.3 73.5C173.3 73.6 173.5 74.0 173.8 74.3C174.2 74.9 174.2 75.0 174.0 76.3C173.5 80.6 173.3 82.5 173.3 84.4C173.2 85.6 173.0 87.7 172.8 89.1C172.6 90.5 172.4 93.0 172.3 94.6C172.2 97.4 172.0 99.3 171.7 101.5C171.6 102.2 171.4 103.9 171.3 105.4C171.2 107.6 171.1 108.1 170.9 108.4C170.7 108.6 170.4 109.1 170.1 109.4C169.5 110.5 167.0 113.0 165.5 114.1C164.0 115.3 162.3 116.5 162.1 116.5C162.0 116.5 161.7 116.7 161.4 116.9C160.7 117.4 156.5 119.5 156.2 119.5C156.1 119.5 155.6 119.7 155.2 119.9C154.3 120.4 152.2 121.1 150.7 121.4C150.1 121.6 149.1 121.8 148.5 122.0C147.9 122.2 146.6 122.4 145.6 122.6C144.6 122.7 143.2 123.0 142.5 123.1C141.1 123.4 129.9 123.6 127.3 123.3Z"/><path style="fill:var(--logo-a)" fill-rule="evenodd" d="M286.2 126.7C284.6 126.3 283.4 125.8 282.0 124.7C281.0 123.9 279.6 122.4 279.3 121.7C279.2 121.5 279.0 121.1 278.8 120.8C278.2 119.9 277.6 117.3 277.6 115.7C277.6 111.2 279.6 107.8 284.1 105.1L285.1 104.5L287.7 104.4C289.1 104.3 291.0 104.4 291.8 104.5C293.3 104.6 293.5 104.7 294.7 105.5C297.5 107.3 299.2 109.3 300.1 111.9C300.3 112.4 300.3 113.4 300.3 115.7C300.3 118.6 300.3 118.8 299.9 119.6C299.7 120.0 299.4 120.8 299.2 121.2C299.0 121.6 298.5 122.4 298.0 123.0C295.2 126.3 291.0 127.6 286.2 126.7ZM170.4 121.3C170.2 121.1 170.2 120.9 170.3 118.2C170.4 116.6 170.6 114.7 170.7 113.9C170.8 113.2 170.9 111.8 171.0 110.8C171.1 109.9 171.2 108.6 171.3 108.0C171.4 107.4 171.6 105.6 171.7 104.1C171.9 102.5 172.1 100.7 172.2 99.9C172.2 99.2 172.4 97.3 172.5 95.8C172.6 94.2 172.8 92.1 172.9 91.0C173.1 89.9 173.3 87.5 173.4 85.5C173.6 83.5 173.8 80.6 174.0 79.1C174.2 77.5 174.3 75.7 174.3 75.1C174.3 73.6 174.4 71.4 174.8 67.9C175.0 66.4 175.2 63.9 175.3 62.3C175.4 60.7 175.7 58.2 175.8 56.8C176.0 55.3 176.2 52.8 176.3 51.2C176.4 49.7 176.7 47.2 176.8 45.7C177.0 44.2 177.2 41.7 177.3 40.2C177.5 37.2 177.6 36.3 177.9 33.8C178.0 32.7 178.2 30.6 178.3 29.0C178.4 27.4 178.7 24.8 178.8 23.3C179.0 21.8 179.2 19.3 179.3 17.8C179.4 16.2 179.7 13.7 179.8 12.2C180.0 10.7 180.2 9.2 180.2 8.9C180.2 8.5 180.3 8.0 180.5 7.7L180.8 7.1L194.2 7.2C206.5 7.2 207.8 7.2 208.0 7.4C208.2 7.6 208.3 7.8 208.3 7.9C208.3 8.0 208.6 8.5 208.8 9.1C209.1 9.7 209.3 10.3 209.3 10.4C209.3 10.6 209.5 11.0 209.7 11.4C210.0 12.0 210.3 12.8 211.2 15.5C211.5 16.1 211.8 16.8 211.9 17.0C212.0 17.2 212.2 17.7 212.3 18.0C212.3 18.3 212.6 19.0 212.9 19.6C213.1 20.1 213.3 20.7 213.3 20.8C213.3 20.9 213.6 21.5 213.8 22.1C214.1 22.7 214.3 23.3 214.3 23.4C214.3 23.6 214.5 24.0 214.7 24.5C215.1 25.2 215.4 26.2 216.3 28.5C216.5 29.1 216.8 29.8 216.9 30.0C217.0 30.2 217.2 30.7 217.3 31.0C217.3 31.3 217.6 32.0 217.9 32.6C218.1 33.1 218.3 33.7 218.3 33.8C218.3 33.9 218.6 34.5 218.8 35.1C219.1 35.7 219.3 36.3 219.3 36.4C219.3 36.6 219.5 37.0 219.7 37.5C220.1 38.2 220.4 39.2 221.3 41.5C221.5 42.1 221.8 42.8 221.9 43.0C222.0 43.2 222.2 43.7 222.3 44.0C222.3 44.3 222.5 44.9 222.8 45.3C223.0 45.8 223.2 46.4 223.3 46.8C223.4 47.2 223.6 47.7 223.7 47.9C223.9 48.1 224.1 48.8 224.3 49.4C224.5 50.1 224.8 50.7 224.8 50.8C225.0 50.9 225.3 51.7 226.3 54.5C226.5 55.1 226.8 55.8 226.9 56.0C227.0 56.2 227.2 56.7 227.3 57.0C227.3 57.3 227.5 57.9 227.8 58.3C228.0 58.8 228.2 59.4 228.3 59.8C228.4 60.2 228.6 60.7 228.7 60.9C228.9 61.1 229.1 61.8 229.3 62.4C229.5 63.1 229.8 63.7 229.8 63.8C230.0 63.9 230.3 64.7 231.2 67.2C231.3 67.8 231.7 68.5 231.8 68.9C232.0 69.3 232.2 69.9 232.3 70.2C232.7 71.6 233.5 72.4 234.0 71.8C234.1 71.7 234.2 71.2 234.3 70.8C234.4 70.3 234.6 69.7 234.8 69.4C235.0 69.0 235.2 68.3 235.4 67.9C235.5 67.4 235.7 66.9 235.8 66.8C235.9 66.7 236.1 66.1 236.3 65.4C236.6 64.8 236.8 64.1 236.9 63.9C237.0 63.7 237.2 63.2 237.3 62.8C237.4 62.4 237.7 61.8 237.9 61.3C238.1 60.9 238.3 60.3 238.4 60.0C238.5 59.7 238.6 59.2 238.8 59.0C238.9 58.8 239.2 58.1 239.4 57.5C240.2 55.2 240.6 54.2 241.0 53.5C241.2 53.0 241.3 52.6 241.3 52.4C241.3 52.3 241.6 51.7 241.8 51.1C242.1 50.5 242.3 49.9 242.3 49.8C242.3 49.7 242.6 49.1 242.8 48.6C243.1 48.0 243.3 47.3 243.4 47.0C243.5 46.7 243.6 46.2 243.8 46.0C243.9 45.8 244.2 45.1 244.4 44.5C245.2 42.2 245.6 41.2 246.0 40.5C246.2 40.0 246.3 39.6 246.3 39.4C246.3 39.3 246.6 38.7 246.8 38.1C247.1 37.5 247.3 36.9 247.3 36.8C247.3 36.7 247.6 36.1 247.8 35.6C248.1 35.0 248.3 34.3 248.4 34.0C248.5 33.7 248.6 33.2 248.8 33.0C248.9 32.8 249.2 32.1 249.4 31.5C250.2 29.2 250.6 28.2 251.0 27.5C251.2 27.0 251.3 26.6 251.3 26.4C251.3 26.3 251.6 25.7 251.8 25.1C252.1 24.5 252.3 23.9 252.3 23.8C252.3 23.7 252.6 23.1 252.8 22.6C253.1 22.0 253.3 21.3 253.4 21.0C253.5 20.7 253.6 20.2 253.8 20.0C253.9 19.8 254.2 19.1 254.4 18.5C255.2 16.2 255.6 15.2 256.0 14.5C256.2 14.0 256.3 13.6 256.3 13.4C256.3 13.3 256.6 12.7 256.8 12.1C257.1 11.5 257.3 10.9 257.3 10.8C257.3 10.7 257.6 10.1 257.8 9.5C258.1 8.9 258.3 8.4 258.3 8.2C258.3 8.1 258.5 7.8 258.7 7.6L259.1 7.2L272.5 7.2C285.5 7.2 285.9 7.2 286.2 7.5C286.6 7.9 287.0 11.1 287.3 15.9C287.4 17.6 287.6 19.7 287.8 20.8C287.9 21.8 288.1 23.7 288.2 25.2C288.3 27.7 288.7 31.4 289.0 34.1C289.1 34.8 289.2 36.7 289.3 38.2C289.4 39.8 289.7 42.3 289.8 43.8C290.0 45.2 290.2 47.7 290.3 49.3C290.4 50.9 290.7 53.4 290.8 54.9C291.0 56.4 291.2 58.9 291.3 60.5C291.4 62.1 291.6 64.6 291.8 66.1C292.0 67.5 292.2 70.0 292.3 71.6C292.4 73.1 292.7 75.7 292.8 77.2C293.0 78.7 293.2 81.1 293.3 82.6C293.4 84.1 293.6 86.1 293.7 87.2L293.9 89.0L293.2 89.7C292.9 90.0 292.5 90.3 292.4 90.3C292.3 90.3 291.8 90.6 291.4 90.9C290.9 91.2 290.2 91.8 289.7 92.1C286.1 94.5 280.9 99.6 278.2 103.3C278.0 103.7 277.6 104.2 277.4 104.6C276.5 105.8 275.7 107.1 275.4 107.7C275.3 108.0 275.0 108.5 274.7 108.8C274.5 109.0 274.3 109.3 274.3 109.4C274.3 109.5 273.9 110.5 273.4 111.6C272.3 113.7 272.0 114.5 271.5 116.4C270.9 118.5 270.4 118.2 270.3 115.9C270.2 115.1 270.0 112.8 269.8 110.9C269.6 109.0 269.4 106.0 269.3 104.4C269.2 102.7 269.0 99.9 268.8 98.3C268.7 96.6 268.4 93.8 268.3 92.0C268.2 90.2 268.0 87.4 267.8 85.8C267.7 84.1 267.4 81.3 267.3 79.5C267.2 77.8 267.0 75.0 266.8 73.3C266.7 71.6 266.4 68.8 266.3 67.0C266.2 65.2 266.0 62.4 265.8 60.8C265.7 59.1 265.5 57.1 265.5 56.3C265.5 54.3 265.3 53.9 264.8 53.9C264.5 53.9 264.4 54.1 264.2 54.9C264.0 55.5 263.8 56.1 263.7 56.2C263.6 56.4 263.4 57.1 263.3 57.6C263.1 58.2 262.9 58.8 262.8 59.0C262.6 59.2 262.4 59.8 262.3 60.2C262.2 60.7 262.0 61.3 261.9 61.6C261.7 62.0 261.4 62.8 261.2 63.4C260.5 65.7 260.1 66.8 259.8 67.4C259.7 67.8 259.4 68.5 259.3 68.9C259.2 69.4 259.0 70.0 258.8 70.4C258.7 70.7 258.4 71.3 258.3 71.8C258.2 72.2 258.0 72.8 257.8 73.2C257.7 73.5 257.4 74.2 257.3 74.8C257.1 75.4 256.9 76.0 256.8 76.2C256.6 76.4 256.4 77.1 256.3 77.7C256.1 78.2 255.9 78.8 255.8 78.9C255.7 79.0 255.5 79.7 255.3 80.4C255.0 81.2 254.6 82.5 254.3 83.4C253.9 84.3 253.5 85.5 253.3 86.1C253.2 86.7 252.9 87.3 252.8 87.6C252.6 87.9 252.4 88.5 252.3 88.9C252.2 89.4 251.9 90.1 251.7 90.6C251.5 91.0 251.3 91.7 251.3 92.0C251.2 92.3 251.0 92.9 250.8 93.4C250.6 93.9 250.3 94.5 250.3 94.9C250.2 95.2 250.0 95.8 249.8 96.2C249.6 96.5 249.4 97.2 249.3 97.7C249.1 98.2 248.9 99.0 248.7 99.4C248.5 99.9 248.3 100.6 248.1 101.0C248.0 101.5 247.7 102.2 247.6 102.6C247.4 103.1 247.1 103.8 247.0 104.2C246.8 104.7 246.5 105.5 246.3 106.1C246.2 106.6 245.9 107.3 245.8 107.7C245.6 108.0 245.4 108.6 245.3 109.1C244.9 110.4 244.2 112.5 243.7 113.4C243.5 113.9 243.3 114.5 243.3 114.9C243.2 115.2 243.0 115.9 242.7 116.4C242.5 116.9 242.3 117.4 242.3 117.6C242.3 117.9 241.4 120.2 241.0 120.5C240.8 120.8 240.2 120.8 233.5 120.8C228.9 120.8 226.0 120.8 225.8 120.7C225.7 120.6 225.4 120.2 225.3 119.9C225.2 119.5 225.0 119.0 224.9 118.7C224.7 118.3 224.5 117.6 224.3 117.1C224.2 116.5 223.9 115.7 223.7 115.2C223.4 114.5 223.2 114.0 222.5 112.0C222.4 111.6 222.1 110.9 222.0 110.4C221.8 110.0 221.5 109.1 221.3 108.4C221.1 107.8 220.9 107.1 220.8 106.9C220.6 106.7 220.5 106.3 220.4 105.9C220.3 105.5 220.1 104.9 219.9 104.4C219.7 103.9 219.5 103.3 219.4 103.0C219.3 102.7 219.1 102.0 218.9 101.6C218.7 101.1 218.5 100.4 218.4 99.9C218.2 99.5 218.0 98.9 217.9 98.6C217.7 98.3 217.5 97.7 217.3 97.1C217.2 96.5 216.7 95.3 216.4 94.4C216.1 93.5 215.6 92.2 215.4 91.4C215.2 90.7 214.9 90.0 214.8 89.9C214.7 89.8 214.6 89.2 214.4 88.7C214.3 88.1 214.0 87.4 213.9 87.2C213.8 87.0 213.5 86.4 213.4 85.8C213.2 85.2 213.0 84.5 212.8 84.2C212.7 83.8 212.5 83.2 212.3 82.8C212.2 82.3 212.0 81.7 211.8 81.4C211.7 81.0 211.5 80.4 211.4 79.9C211.2 79.5 211.0 78.8 210.8 78.4C210.5 77.6 209.7 75.5 209.4 74.3C209.3 73.8 209.0 73.1 208.8 72.8C208.7 72.4 208.4 71.7 208.3 71.3C208.3 70.9 208.0 70.2 207.8 69.7C207.5 69.2 207.3 68.6 207.3 68.4C207.3 68.2 207.1 67.7 206.9 67.2C206.7 66.7 206.4 65.9 206.3 65.3C206.1 64.8 205.9 64.2 205.8 64.0C205.6 63.8 205.5 63.3 205.4 62.9C205.3 62.5 205.1 61.9 204.9 61.4C204.7 60.9 204.5 60.3 204.4 60.0C204.3 59.7 204.1 59.1 204.0 58.7C203.8 58.3 203.5 57.5 203.3 56.9C202.3 53.4 201.3 52.8 201.3 55.6C201.3 57.2 201.1 60.4 200.7 63.4C200.6 64.6 200.4 67.1 200.3 68.9C200.2 70.8 200.0 73.6 199.8 75.3C199.6 77.0 199.4 79.8 199.3 81.6C199.2 83.3 199.0 86.1 198.8 87.7C198.7 89.3 198.4 92.1 198.3 93.9C198.2 95.8 198.0 98.6 197.8 100.3C197.6 102.0 197.4 104.8 197.3 106.5C197.2 108.3 197.0 111.1 196.8 112.8C196.6 114.5 196.4 117.0 196.4 118.4C196.3 120.3 196.2 121.0 196.0 121.2C195.8 121.5 195.0 121.5 183.3 121.5C173.4 121.5 170.7 121.5 170.4 121.3Z"/></symbol></svg>
+<div id="app"></div>
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="updbar" class="updbar" role="status" hidden><span>✨ Nouvelle version prête</span><button type="button" class="btn primary small" data-act="reloadApp">Mettre à jour</button><button type="button" class="x2" data-act="hideUpdate" aria-label="Plus tard">✕</button></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ───────────── Données fixes ───────────── */
+var MONTHS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+var TYPES=['Bourse (actions/ETF)','Immobilier','Crypto-monnaies','Or et métaux','Autre'];
+var TYPE_COLORS=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'];
+var TYPE_ICONS=['📈','🏠','₿','🥇','📦'];
+var TIPS=[
+"Ne mettez pas tous vos œufs dans le même panier : répartissez votre argent entre plusieurs types de placements pour limiter les mauvaises surprises.",
+"Payez-vous en premier : dès que votre salaire arrive, mettez de l'argent de côté avant de dépenser le reste.",
+"Notez toutes vos dépenses pendant un mois : vous serez surpris de voir où part votre argent.",
+"Visez un argent de sécurité équivalent à 3 à 6 mois de dépenses, pour affronter un coup dur sans stress.",
+"Avant un achat qui n'est pas indispensable, attendez 48 heures. Souvent, l'envie passe toute seule.",
+"Un petit abonnement oublié coûte cher : multipliez son prix par 12 pour voir ce qu'il coûte vraiment sur l'année.",
+"Repère simple (50/30/20) : environ 50 % du revenu pour les besoins, 30 % pour les envies, 20 % pour l'épargne.",
+"Les intérêts composés : avec le temps, l'argent gagné génère lui-même de nouveaux gains. Plus on commence tôt, mieux c'est.",
+"N'investissez jamais l'argent dont vous aurez besoin dans les mois qui viennent : un placement peut perdre de la valeur à court terme.",
+"Si on vous promet un gain très élevé sans aucun risque, méfiez-vous : c'est le schéma classique des arnaques.",
+"Comparez les frais (banque, assurance, gestion de placements) : de petits pourcentages pèsent lourd sur des années.",
+"Un objectif précis motive plus qu'une envie vague : « 2 500 € pour juillet » vaut mieux que « mettre de côté ».",
+"Faites vos courses avec une liste, et pas le ventre vide : vous achèterez moins de choses inutiles.",
+"Prenez 10 minutes chaque semaine pour mettre à jour vos chiffres. C'est court, et c'est ce qui fait la différence.",
+"À chaque augmentation de salaire, mettez de côté une partie de l'augmentation avant de changer votre train de vie.",
+"Un euro dépensé n'est plus un euro qui travaille : demandez-vous si la dépense vous rapproche de vos objectifs.",
+"L'inflation fait monter les prix : de l'argent qui dort longtemps sans rapporter perd peu à peu de son pouvoir d'achat.",
+"Investir un peu chaque mois est plus simple et moins stressant que de chercher le « bon moment » pour tout placer d'un coup.",
+"Les crypto-monnaies peuvent beaucoup monter et beaucoup baisser : n'y mettez que ce que vous pouvez vous permettre de perdre.",
+"Gardez un compte pour les charges fixes (loyer, factures) et un autre pour la vie de tous les jours : c'est plus clair.",
+"Relisez vos relevés de compte chaque mois : une erreur ou un prélèvement oublié se repère vite.",
+"Une fois par an, comparez vos contrats (assurances, téléphone, énergie) : changer peut faire économiser plusieurs centaines d'euros.",
+"Avant de prendre un crédit, regardez le coût total (tout ce que vous rembourserez), pas seulement la mensualité.",
+"Pour vos crédits, un repère courant est de ne pas consacrer plus d'un tiers de vos revenus aux remboursements.",
+"Si plusieurs crédits coûtent cher, remboursez en priorité celui qui a le taux le plus élevé.",
+"Un achat plaisir prévu dans votre budget se savoure sans culpabilité : le budget sert aussi à ça.",
+"Test simple : si une dépense imprévue de 500 € arrivait demain, pourriez-vous la payer sans dette ? Sinon, renforcez votre argent de sécurité.",
+"Parlez d'argent en famille ou en couple : des objectifs communs sont bien plus faciles à atteindre.",
+"Ne communiquez jamais vos codes bancaires ni vos mots de passe, même à quelqu'un qui se dit de votre banque.",
+"Se former un peu chaque semaine (article, vidéo, livre) est l'un des meilleurs placements : les ressources gratuites de cette page sont là pour ça.",
+"Distinguez ce qui vous rapporte de l'argent (placements, loyers) de ce qui en coûte (crédits, abonnements) : visez de plus en plus du premier."
+];
+var RESOURCES=[
+ {n:'La finance pour tous',d:"Articles, vidéos et quiz simples sur l'argent, la banque, l'épargne.",u:'https://www.lafinancepourtous.com'},
+ {n:"Mes questions d'argent",d:"Site public d'éducation financière : budget, crédit, épargne, assurance.",u:'https://www.mesquestionsdargent.fr'},
+ {n:"ABC de l'économie (Banque de France)",d:"Comprendre l'économie et la banque pas à pas.",u:'https://abc-economie.banque-france.fr'},
+ {n:'AMF (Autorité des marchés financiers)',d:'Comprendre les placements et repérer les arnaques.',u:'https://www.amf-france.org'},
+ {n:'Service-Public.fr',d:'Informations officielles sur les impôts, les crédits, vos droits.',u:'https://www.service-public.fr'}
+];
+
+/* ───────────── Apparence : automatique / clair / sombre (mémorisé sur l'appareil, hors sauvegarde) ───────────── */
+var THEME_KEY='osmfinance.theme';
+function themePref(){try{var v=localStorage.getItem(THEME_KEY);return (v==='light'||v==='dark')?v:'auto';}catch(e){return 'auto';}}
+function sysDark(){return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}
+function themeNow(){var p=themePref();return p==='auto'?(sysDark()?'dark':'light'):p;}
+function themeBtn(cls){var n=themeNow();return '<button type="button" class="'+cls+'" data-act="themeToggle" aria-label="'+(n==='dark'?'Passer en mode clair':'Passer en mode sombre')+'">'+(n==='dark'?'☀️':'🌙')+'</button>';}
+function applyTheme(){
+  var p=themePref(),r=document.documentElement,cols={light:'#FFFFFF',dark:'#171C26'};
+  if(p==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',p);
+  Array.prototype.forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(m){
+    var own=/dark/.test(m.getAttribute('media')||'')?'dark':'light';m.setAttribute('content',p==='auto'?cols[own]:cols[p]);});
+  var cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',p==='auto'?'light dark':p);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act=theme]'),function(b){var on=b.dataset.v===p;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  var n=themeNow();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act=themeToggle]'),function(b){b.textContent=n==='dark'?'☀️':'🌙';b.setAttribute('aria-label',n==='dark'?'Passer en mode clair':'Passer en mode sombre');});
+}
+function setTheme(v){
+  try{if(v==='light'||v==='dark')localStorage.setItem(THEME_KEY,v);else localStorage.removeItem(THEME_KEY);}catch(e){}
+  applyTheme();
+}
+try{var _mq=window.matchMedia('(prefers-color-scheme: dark)');if(_mq.addEventListener)_mq.addEventListener('change',applyTheme);}catch(e){}
+
+/* ───────────── Outils ───────────── */
+var $=function(s,el){return (el||document).querySelector(s);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var pad=function(n){return String(n).padStart(2,'0');};
+var fmtEur=function(n,d){return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d}).format(n||0);};
+var e0=function(n){return fmtEur(n,0);};
+var e2=function(n){return fmtEur(n,2);};
+var num=function(n){return String(Math.round((n||0)*100)/100).replace('.',',');};
+var parseNum=function(s){
+  var t=String(s==null?'':s).replace(/[\s\u00a0\u202f€]/g,'');
+  if(t==='')return NaN;
+  if(t.indexOf(',')>=0&&t.indexOf('.')>=0)t=t.replace(/\./g,''); /* 1.250,50 : le point sépare les milliers */
+  t=t.replace(',','.');
+  if(!/^-?\d*\.?\d+$|^-?\d+\.$/.test(t))return NaN;
+  var v=Number(t);return isFinite(v)?v:NaN;
+};
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);};
+var sum=function(a,f){return a.reduce(function(s,x){return s+f(x);},0);};
+function isoDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function todayISO(){return isoDate(new Date());}
+function curMonth(){return todayISO().slice(0,7);}
+function monthLabel(m){var p=m.split('-');return MONTHS[+p[1]-1]+' '+p[0];}
+function shiftMonth(m,delta){var p=m.split('-').map(Number);var d=new Date(p[0],p[1]-1+delta,1);return d.getFullYear()+'-'+pad(d.getMonth()+1);}
+function addMonthsISO(n){var d=new Date();d.setMonth(d.getMonth()+n);d.setDate(1);return isoDate(d);}
+function fmtDay(iso){var p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});}
+function fmtDate(iso){var p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});}
+function monthInfo(m){
+  var p=m.split('-').map(Number),y=p[0],mo=p[1],dim=new Date(y,mo,0).getDate(),now=new Date();
+  var isCur=now.getFullYear()===y&&now.getMonth()===mo-1;
+  var past=new Date(y,mo-1,1)<now&&!isCur;
+  var day=isCur?now.getDate():(past?dim:0);
+  return {dim:dim,isCur:isCur,day:day,left:isCur?dim-day+1:0};
+}
+function dayNumber(){var d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function daysSince(iso){if(!iso)return 0;var p=iso.split('-').map(Number);var a=Date.UTC(p[0],p[1]-1,p[2]);var d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-a)/86400000);}
+
+/* ───────────── Données (stockage local) ───────────── */
+var KEY='patrimo.v1';
+var S=null;
+var ui={month:curMonth(),seg:'placements',filter:'',search:'',lastCat:'',bilan:{tab:'annee',year:+curMonth().slice(0,4),mode:'mois',a:null,b:null,ya:null,yb:null},onb:newOnb()};
+
+/* Le budget (revenus + montants prévus) est mémorisé « à partir d'un mois » :
+   S.plans = { 'AAAA-MM': { income:[{id,label,amount}], planned:{ idCatégorie: montant } } }
+   Pour un mois donné, on prend la version la plus récente qui ne dépasse pas ce mois
+   (ou la toute première si le mois est plus ancien). Ainsi, modifier son budget
+   ne réécrit jamais l'histoire des mois passés. */
+var DEFAULT_PLAN={logement:1250,courses:450,transport:350,loisirs:250,sante:80,abos:80,shopping:150,epargne:600,placements:350,autre:40};
+function defaultCategories(){
+  var base=[['logement','🏠','Logement',0],['courses','🛒','Courses',0],['transport','🚗','Transport',0],
+    ['loisirs','🎬','Sorties et loisirs',0],['sante','💊','Santé',0],['abos','📱','Abonnements',0],
+    ['shopping','👕','Vêtements et shopping',0],['epargne','🐷','Épargne',1],['placements','📈','Placements',1],['autre','📦','Autre',0]];
+  return base.map(function(b){return {id:b[0],icon:b[1],name:b[2],save:!!b[3]};});
+}
+function blankState(){
+  return {v:2,meta:{created:todayISO(),lastBackup:todayISO()},plans:{},wealthLog:{},categories:defaultCategories(),expenses:[],
+    safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[]};
+}
+function planFor(m){
+  var ks=Object.keys(S.plans).sort();
+  if(!ks.length)return {income:[],planned:{}};
+  var k=ks[0];
+  for(var i=0;i<ks.length;i++){if(ks[i]<=m)k=ks[i];}
+  return S.plans[k];
+}
+function editPlan(m,fn){
+  var p=JSON.parse(JSON.stringify(planFor(m)));
+  if(!p.income)p.income=[];if(!p.planned)p.planned={};
+  fn(p);
+  S.plans[m]=p;
+}
+/* Petit générateur pseudo-aléatoire : l'historique d'exemple est toujours le même. */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function sampleHistory(){
+  var out=[],cur=curMonth();
+  for(var i=23;i>=1;i--){
+    var m=shiftMonth(cur,-i),y=+m.slice(0,4),mo=+m.slice(5),r=rng(y*100+mo),dim=monthInfo(m).dim;
+    var infl=1+(23-i)*0.0025,old=i>11,winter=(mo===12||mo<=2);
+    var add=function(day,label,cat,amount){out.push({id:uid(),date:m+'-'+pad(Math.min(day,dim)),label:label,catId:cat,amount:Math.round(amount*100)/100});};
+    var v=function(a,b){return (a+(b-a)*r())*infl;};
+    var pick=function(a){return a[Math.floor(r()*a.length)];};
+    add(1,'Remboursement du crédit immobilier','logement',1000);
+    add(2,'Courses au supermarché','courses',v(70,100));
+    add(4,"Plein d'essence",'transport',v(52,68));
+    add(5,'Internet et téléphone','abos',45.99);
+    add(6,pick(['Restaurant avec des amis','Cinéma','Sortie du week-end','Concert']),'loisirs',v(20,60));
+    add(9,'Courses au supermarché','courses',v(80,115));
+    add(10,'Électricité et gaz','logement',winter?v(125,160):v(85,115));
+    add(10,'Abonnement streaming','abos',13.99);
+    add(12,'Crédit auto','transport',220);
+    add(13,'Virement vers mon livret','epargne',old?350:400);
+    add(14,"Achat d'un ETF",'placements',old?200:250);
+    add(15,'Courses au supermarché','courses',v(70,100));
+    add(17,pick(['Café et brunch','Cinéma','Jeux et sorties']),'loisirs',v(18,45));
+    add(19,"Plein d'essence",'transport',v(50,66));
+    add(22,'Courses au supermarché','courses',v(60,95));
+    if(r()<0.55)add(8,pick(['Pharmacie','Médecin','Lunettes et soins']),'sante',v(15,45));
+    if(r()<0.7)add(18,'Vêtements','shopping',(mo===1||mo===7||mo===11)?v(90,170):v(40,110));
+    if(r()<0.6)add(20,'Dépenses diverses','autre',v(15,60));
+    if(mo===8){add(8,'Vacances : hébergement','loisirs',v(650,850));add(12,'Vacances : restaurants','loisirs',v(200,300));}
+    if(mo===12)add(12,'Cadeaux de Noël','autre',v(150,240));
+  }
+  return out;
+}
+function sampleState(){
+  var s=blankState(),m=curMonth(),dim=monthInfo(m).dim;
+  var d=function(n){return m+'-'+pad(Math.min(n,dim));};
+  s.categories=defaultCategories();
+  var i1=uid(),i2=uid(),l1='Salaire (après impôts)',l2='Autres revenus (loyers reçus, primes…)';
+  s.plans[shiftMonth(m,-23)]={income:[{id:i1,label:l1,amount:2900},{id:i2,label:l2,amount:350}],
+    planned:{logement:1250,courses:430,transport:340,loisirs:220,sante:80,abos:80,shopping:130,epargne:400,placements:250,autre:70}};
+  s.plans[shiftMonth(m,-11)]={income:[{id:i1,label:l1,amount:3200},{id:i2,label:l2,amount:400}],planned:JSON.parse(JSON.stringify(DEFAULT_PLAN))};
+  for(var k=23;k>=1;k--)s.wealthLog[shiftMonth(m,-k)]=Math.round(144056-k*1180+450*Math.sin(k*1.7));
+  var ex=[[1,'Remboursement du crédit immobilier','logement',1000],[2,'Courses au supermarché','courses',86.4],[4,"Plein d'essence",'transport',62],
+    [5,'Internet et téléphone','abos',45.99],[6,'Restaurant avec des amis','loisirs',48.5],[8,'Pharmacie','sante',23.8],
+    [9,'Courses au supermarché','courses',112.35],[10,'Électricité et gaz','logement',118],[10,'Abonnement streaming','abos',13.99],
+    [12,'Cadeaux de Noël','autre',75],[12,'Crédit auto','transport',220],[13,'Virement vers mon livret','epargne',400],
+    [14,"Achat d'un ETF",'placements',250],[15,'Courses au supermarché','courses',94.2],[17,'Cinéma','loisirs',22],
+    [18,'Vêtements','shopping',89.9],[19,"Plein d'essence",'transport',58.4],[20,'Courses au supermarché','courses',71.1]];
+  s.expenses=sampleHistory().concat(ex.map(function(x){return {id:uid(),date:d(x[0]),label:x[1],catId:x[2],amount:x[3]};}));
+  s.safety={monthly:2400,saved:6500};
+  s.goals=[{id:uid(),name:"Vacances d'été",target:2500,saved:800,date:addMonthsISO(7)},
+    {id:uid(),name:'Changer de voiture',target:8000,saved:1500,date:addMonthsISO(18)},
+    {id:uid(),name:"Apport pour un achat immobilier",target:40000,saved:12000,date:addMonthsISO(24)}];
+  s.investments=[{id:uid(),name:'ETF Monde (PEA)',type:0,invested:3040,value:3456},{id:uid(),name:'Actions TotalEnergies',type:0,invested:2750,value:3075},
+    {id:uid(),name:'Appartement locatif',type:1,invested:280000,value:320000},{id:uid(),name:'Bitcoin',type:2,invested:1200,value:2100},
+    {id:uid(),name:"Lingot d'or 50 g",type:3,invested:2600,value:2925}];
+  s.assets={cash:1800,savings:9500,home:0,goods:6000,other:0};
+  s.debts=[{id:uid(),name:'Crédit immobilier',type:'immo',remaining:195000,monthly:1000,termM:300,start:shiftMonth(m,-72),defer:{kind:'partial',months:12,pay:380}},
+    {id:uid(),name:'Crédit auto',type:'auto',remaining:9800,monthly:220,termM:60,start:shiftMonth(m,-15),defer:{kind:'none',months:0,pay:0}}];
+  return s;
+}
+function normalize(o){
+  if(!o||typeof o!=='object')return null;
+  var n=blankState();
+  var str=function(x,l){return String(x==null?'':x).slice(0,l||120);};
+  var nm=function(x){var v=Number(x);return isFinite(v)?v:0;};
+  var dt=function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:todayISO();};
+  var id=function(x){return x?String(x).slice(0,40):uid();};
+  var arr=function(a){return Array.isArray(a)?a:[];};
+  if(o.meta&&typeof o.meta==='object'){n.meta.created=dt(o.meta.created);n.meta.lastBackup=dt(o.meta.lastBackup);}
+  var ymOK=function(k){return /^\d{4}-(0[1-9]|1[0-2])$/.test(k);};
+  var incList=function(a){return arr(a).map(function(i){return {id:id(i&&i.id),label:str(i&&i.label),amount:nm(i&&i.amount)};});};
+  var legacy={};
+  if(arr(o.categories).length)n.categories=o.categories.map(function(c){c=c||{};var cid=id(c.id);legacy[cid]=Math.max(0,nm(c.planned));return {id:cid,icon:str(c.icon||'🏷️',4),name:str(c.name),save:!!c.save};});
+  if(!n.categories.some(function(c){return c.id==='autre';}))n.categories.push({id:'autre',icon:'📦',name:'Autre',save:false});
+  /* Budget : version 2 = plusieurs versions par mois ; version 1 = un seul budget, repris tel quel. */
+  if(o.plans&&typeof o.plans==='object'&&!Array.isArray(o.plans)){
+    Object.keys(o.plans).forEach(function(k){
+      var p=o.plans[k];if(!ymOK(k)||!p||typeof p!=='object')return;
+      var pm={};
+      if(p.planned&&typeof p.planned==='object')Object.keys(p.planned).forEach(function(cid){pm[String(cid).slice(0,40)]=Math.max(0,nm(p.planned[cid]));});
+      n.plans[k]={income:incList(p.income),planned:pm};
+    });
+  }else if(arr(o.income).length||Object.keys(legacy).some(function(k){return legacy[k]>0;})){
+    n.plans[n.meta.created.slice(0,7)]={income:incList(o.income),planned:legacy};
+  }
+  if(o.wealthLog&&typeof o.wealthLog==='object')Object.keys(o.wealthLog).forEach(function(k){var v=Number(o.wealthLog[k]);if(ymOK(k)&&isFinite(v))n.wealthLog[k]=v;});
+  n.expenses=arr(o.expenses).map(function(e){return {id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};});
+  if(o.safety)n.safety={monthly:nm(o.safety.monthly),saved:nm(o.safety.saved)};
+  n.goals=arr(o.goals).map(function(g){return {id:id(g.id),name:str(g.name),target:nm(g.target),saved:nm(g.saved),date:dt(g.date)};});
+  n.investments=arr(o.investments).map(function(v){var t=Math.round(nm(v.type));return {id:id(v.id),name:str(v.name),type:(t>=0&&t<TYPES.length)?t:4,invested:nm(v.invested),value:nm(v.value)};});
+  if(o.assets){['cash','savings','home','goods','other'].forEach(function(k){n.assets[k]=nm(o.assets[k]);});}
+  n.debts=arr(o.debts).map(function(d){
+    d=d||{};
+    var t=DEBT_TYPES.some(function(x){return x[0]===d.type;})?d.type:guessDebtType(d.name);
+    var out={id:id(d.id),name:str(d.name),type:t,remaining:nm(d.remaining),monthly:nm(d.monthly)};
+    var term=Math.round(nm(d.termM));
+    if(term>=1&&term<=600&&ymOK(String(d.start||''))){
+      var df=(d.defer&&typeof d.defer==='object')?d.defer:{};
+      var dm=Math.round(nm(df.months)),kind=(df.kind==='partial'||df.kind==='total')?df.kind:'none';
+      if(kind==='none'||dm<1||dm>=term){kind='none';dm=0;}
+      out.termM=term;out.start=d.start;
+      out.defer={kind:kind,months:dm,pay:kind==='partial'?Math.max(0,nm(df.pay)):0};
+      if(d.fromNow===true){out.fromNow=true;out.defer={kind:'none',months:0,pay:0};}
+    }
+    return out;
+  });
+  return n;
+}
+function load(){try{var raw=localStorage.getItem(KEY);if(raw)return normalize(JSON.parse(raw));}catch(e){}return null;}
+/* La richesse du mois en cours est notée à chaque enregistrement : c'est ce qui construit la courbe du Bilan. */
+function logWealth(){
+  if(!S)return;
+  var w=wealth();
+  if(w.possessed!==0||w.owed!==0)S.wealthLog[curMonth()]=Math.round(w.net*100)/100;
+}
+function wealthAt(m){
+  var ks=Object.keys(S.wealthLog).sort(),k=null;
+  for(var i=0;i<ks.length;i++){if(ks[i]<=m)k=ks[i];}
+  return k===null?null:S.wealthLog[k];
+}
+function save(){try{logWealth();var old=localStorage.getItem(KEY);autoSnap(old);localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(LS_AT,new Date().toISOString());}catch(e){toast("⚠️ Impossible d'enregistrer sur cet appareil (espace plein ou navigation privée ?)");}}
+/* ───────────── Sauvegarde automatique : versions de secours gardées sur l'appareil ───────────── */
+/* Une copie « d'avant » est gardée à la première modification de chaque journée (les 30 dernières),
+   plus une copie avant toute opération qui remplace tout (restauration d'un fichier, exemples, retour en arrière).
+   Tout reste dans le navigateur de cet appareil (IndexedDB) : rien n'est envoyé nulle part. */
+var SNAP_DB='osmfinance.backups',SNAP_ST='snaps',LS_AT='osmfinance.lastsave',LS_SNAPDAY='osmfinance.snapday',LS_SNOOZE='osmfinance.snooze',SNAP_AUTO_MAX=30,SNAP_SAFE_MAX=10;
+function snapDB(){
+  return new Promise(function(res,rej){
+    try{
+      if(!window.indexedDB)return rej(new Error('indexedDB'));
+      var r=indexedDB.open(SNAP_DB,1);
+      r.onupgradeneeded=function(){r.result.createObjectStore(SNAP_ST,{keyPath:'id'});};
+      r.onsuccess=function(){res(r.result);};
+      r.onerror=function(){rej(r.error);};
+      r.onblocked=function(){rej(new Error('blocked'));};
+    }catch(e){rej(e);}
+  });
+}
+function snapSort(l){return l.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:0;});}
+function snapAll(){
+  return snapDB().then(function(db){return new Promise(function(res,rej){
+    var rq=db.transaction(SNAP_ST,'readonly').objectStore(SNAP_ST).getAll();
+    rq.onsuccess=function(){db.close();res(snapSort(rq.result||[]));};
+    rq.onerror=function(){db.close();rej(rq.error);};
+  });});
+}
+function snapAdd(rec){
+  return snapDB().then(function(db){return new Promise(function(res,rej){
+    var tx=db.transaction(SNAP_ST,'readwrite'),st=tx.objectStore(SNAP_ST),q=st.getAll();
+    q.onsuccess=function(){
+      var list=snapSort(q.result||[]);
+      if(list.length&&list[0].raw===rec.raw)return;
+      st.put({id:rec.at+'-'+Math.random().toString(36).slice(2,7),at:rec.at,why:rec.why,raw:rec.raw});
+      var autos=list.filter(function(x){return x.why==='auto';}),safes=list.filter(function(x){return x.why!=='auto';});
+      if(rec.why==='auto')autos.unshift(rec);else safes.unshift(rec);
+      autos.slice(SNAP_AUTO_MAX).concat(safes.slice(SNAP_SAFE_MAX)).forEach(function(x){if(x.id)st.delete(x.id);});
+    };
+    tx.oncomplete=function(){db.close();res();};
+    tx.onerror=function(){db.close();rej(tx.error);};
+    tx.onabort=function(){db.close();rej(tx.error);};
+  });});
+}
+function autoSnap(old){
+  try{
+    if(!old)return;
+    var today=todayISO();
+    if(localStorage.getItem(LS_SNAPDAY)===today)return;
+    localStorage.setItem(LS_SNAPDAY,today);
+    snapAdd({at:localStorage.getItem(LS_AT)||new Date().toISOString(),why:'auto',raw:old}).catch(function(){});
+  }catch(e){}
+}
+function safeSnap(why){
+  try{if(S)snapAdd({at:new Date().toISOString(),why:why,raw:JSON.stringify(S)}).catch(function(){});}catch(e){}
+}
+function snapClear(){
+  try{indexedDB.deleteDatabase(SNAP_DB);}catch(e){}
+  try{localStorage.removeItem(LS_AT);localStorage.removeItem(LS_SNAPDAY);localStorage.removeItem(LS_SNOOZE);}catch(e){}
+}
+function snapWhen(at){
+  var d=new Date(at);if(isNaN(d.getTime()))return '—';
+  var t=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function snapSummary(raw){
+  var keep=S;
+  try{
+    var n=normalize(JSON.parse(raw));if(!n)return '';
+    S=n;var w=wealth();
+    return n.expenses.length+' dépense'+(n.expenses.length>1?'s':'')+' · richesse '+e0(w.net);
+  }catch(e){return '';}finally{S=keep;}
+}
+var SNAP_WHY={auto:'Copie automatique',import:'Avant la restauration d\'un fichier',sample:'Avant le chargement des exemples',restore:'Avant un retour en arrière'};
+function snapStatus(){
+  if(!$('#snap-status'))return;
+  var p1=snapAll().then(function(l){return l.length;}).catch(function(){return -1;});
+  var p2=(navigator.storage&&navigator.storage.persisted)?navigator.storage.persisted().catch(function(){return null;}):Promise.resolve(null);
+  Promise.all([p1,p2]).then(function(r){
+    var a=$('#snap-status'),b=$('#snap-persist');if(!a)return;
+    var n=r[0],pe=r[1];
+    a.textContent=n<0?'⚠️ Les versions de secours ne sont pas disponibles sur ce navigateur (navigation privée ?).':
+      n===0?'✅ Activée. Aucune version pour l\'instant : la première sera créée à votre prochaine modification.':
+      '✅ Activée : '+n+' version'+(n>1?'s':'')+' de secours gardée'+(n>1?'s':'')+' sur cet appareil.';
+    if(b)b.textContent=pe===true?'🛡️ Le navigateur s\'est engagé à ne pas effacer ces données tout seul.':
+      pe===false?'⚠️ Le navigateur peut effacer les données d\'un site peu utilisé (surtout sur iPhone). Installer l\'appli sur l\'écran d\'accueil les protège beaucoup mieux.':'';
+  });
+}
+function snapSheet(){
+  snapAll().then(function(list){
+    var h;
+    if(!list.length)h='<p class="hint">Aucune version pour le moment. La première sera créée à votre prochaine modification.</p>';
+    else h='<p class="hint">Choisissez la version à retrouver. Votre état actuel est gardé avant tout changement : vous pourrez revenir en arrière.</p><div class="group">'+list.map(function(x){
+      return '<div class="row snap"><span class="ico">🕘</span><span class="grow"><b>'+esc(snapWhen(x.at))+'</b><span class="sub" style="display:block">'+esc(SNAP_WHY[x.why]||'Copie')+'</span><span class="sub" style="display:block">'+esc(snapSummary(x.raw))+'</span></span>'+
+        '<button type="button" class="btn small" data-act="snapRestore" data-id="'+esc(x.id)+'">Restaurer</button></div>';
+    }).join('')+'</div>';
+    openSheet('Versions précédentes',h+'<div class="btns"><button type="button" class="btn" data-act="closeSheet">Fermer</button></div>',function(){return false;});
+  }).catch(function(){toast("Les versions de secours ne sont pas disponibles sur ce navigateur");});
+}
+function snapRestore(id){
+  snapAll().then(function(list){
+    var r=list.filter(function(x){return x.id===id;})[0];if(!r)return;
+    var n=null;try{n=normalize(JSON.parse(r.raw));}catch(e){}
+    if(!n){toast("Cette version n'est pas lisible");return;}
+    if(!confirm('Revenir à la version du '+snapWhen(r.at).toLowerCase()+' ? Vos données actuelles seront remplacées (une copie de l\'état actuel est gardée).'))return;
+    safeSnap('restore');
+    S=n;save();closeSheet();ui.month=curMonth();location.hash='#/';render();window.scrollTo(0,0);toast('Version restaurée ✅');
+  }).catch(function(){toast("Restauration impossible sur ce navigateur");});
+}
+function persistAsk(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}}
+
+
+/* ───────────── Crédits : type, durée, début, différé ───────────── */
+/* Un crédit garde : montant restant dû, mensualité complète, et (facultatif) durée totale + mois de début + différé.
+   « Il me reste 14 mois » est converti en date de début : le temps restant se met ensuite à jour tout seul. */
+var DEBT_TYPES=[['immo','🏠','Crédit immobilier'],['auto','🚗','Crédit auto'],['conso','🛍️','Crédit consommation ou travaux'],['etudiant','🎓','Prêt étudiant'],['autre','📦','Autre crédit']];
+var DEFER_OK={immo:true,etudiant:true,autre:true};
+function debtTypeOf(k){for(var i=0;i<DEBT_TYPES.length;i++){if(DEBT_TYPES[i][0]===k)return DEBT_TYPES[i];}return DEBT_TYPES[4];}
+function guessDebtType(name){var n=String(name||'').toLowerCase();
+  if(/immo|maison|appart|logement|habitat/.test(n))return 'immo';
+  if(/auto|voiture|moto|v[ée]hicule/.test(n))return 'auto';
+  if(/[ée]tud|scolaire/.test(n))return 'etudiant';
+  if(/conso|perso|travaux|renouvelable/.test(n))return 'conso';
+  return 'autre';}
+function monthsBetween(a,b){var p=a.split('-').map(Number),q=b.split('-').map(Number);return (q[0]-p[0])*12+(q[1]-p[1]);}
+function fmtDur(m){m=Math.round(m);if(m<=0)return '0 mois';var y=Math.floor(m/12),r=m%12,a=[];if(y)a.push(y+(y>1?' ans':' an'));if(r)a.push(r+' mois');return a.join(' et ');}
+/* Où en est ce crédit au mois m ? (mois de début = premier remboursement ; durée totale différé compris) */
+function debtInfo(d,m){
+  m=m||curMonth();
+  var mon=d.monthly||0,r={known:false,pay:mon,full:mon,inDefer:false,done:false,def:0};
+  if(!d.termM||!d.start)return r;
+  var term=d.termM,df=d.defer||{kind:'none',months:0,pay:0},def=df.kind==='none'?0:(df.months||0),dpay=df.pay||0;
+  var el=Math.max(0,monthsBetween(d.start,m));
+  r.known=true;r.term=term;r.elapsed=el;r.def=def;r.deferPay=dpay;r.kind=df.kind;
+  r.done=el>=term;r.remainingM=r.done?0:term-el;
+  r.inDefer=!r.done&&el<def;
+  r.monthsToFull=r.inDefer?def-el:0;
+  r.fullMonth=def>0?shiftMonth(d.start,def):null;
+  r.endMonth=shiftMonth(d.start,term-1);
+  r.pay=r.done?0:(r.inDefer?dpay:mon);
+  r.totalLeft=r.done?0:(r.inDefer?(def-el)*dpay:0)+(term-Math.max(el,def))*mon;
+  r.pct=Math.min(100,el/term*100);r.defPct=def/term*100;
+  return r;
+}
+function monthlyDebts(m){return sum(S.debts,function(d){return debtInfo(d,m).pay;});}
+/* Ce qui va changer : fins de différé (la mensualité augmente) et derniers remboursements. */
+function debtEvents(){
+  var cm=curMonth(),ev=[];
+  S.debts.forEach(function(d){
+    var i=debtInfo(d,cm);if(!i.known||i.done)return;
+    if(i.inDefer)ev.push({m:i.fullMonth,k:'full',d:d,from:i.pay,to:d.monthly,n:i.monthsToFull});
+    ev.push({m:i.endMonth,k:'end',d:d,n:monthsBetween(cm,i.endMonth)});
+  });
+  ev.sort(function(a,b){return a.m<b.m?-1:a.m>b.m?1:0;});
+  return ev;
+}
+function nextJump(){
+  var f=debtEvents().filter(function(e){return e.k==='full';});
+  if(!f.length)return null;
+  var e=f[0];return {m:e.m,n:e.n,total:monthlyDebts(e.m),before:monthlyDebts(curMonth())};
+}
+
+/* ───────────── Calculs ───────────── */
+/* Tout ce qui concerne un mois : budget de CE mois (revenus, montants prévus) et ce qui a réellement été dépensé.
+   spent = tout ce qui est sorti (dépenses + argent mis de côté) ; living = les dépenses courantes seules ; saved = l'argent mis de côté. */
+function calc(m){
+  var p=planFor(m),pl=p.planned||{},inc=p.income||[];
+  var income=sum(inc,function(x){return x.amount;});
+  var planned=sum(S.categories,function(c){return pl[c.id]||0;});
+  var spentBy={},spent=0,saved=0,count=0;
+  S.categories.forEach(function(c){spentBy[c.id]=0;});
+  S.expenses.forEach(function(e){
+    if(e.date.slice(0,7)!==m)return;
+    var id=Object.prototype.hasOwnProperty.call(spentBy,e.catId)?e.catId:'autre';
+    spentBy[id]+=e.amount;spent+=e.amount;count++;
+  });
+  S.categories.forEach(function(c){if(c.save)saved+=spentBy[c.id];});
+  return {income:income,incomeList:inc,pl:pl,planned:planned,spent:spent,saved:saved,living:spent-saved,count:count,spentBy:spentBy,avail:income-spent,unalloc:income-planned};
+}
+function wealth(){
+  var invValue=sum(S.investments,function(x){return x.value;}),invCost=sum(S.investments,function(x){return x.invested;});
+  var a=S.assets;
+  var possessed=a.cash+a.savings+invValue+a.home+a.goods+a.other;
+  var owed=sum(S.debts,function(d){return d.remaining;}),monthly=monthlyDebts(curMonth());
+  return {invValue:invValue,invCost:invCost,possessed:possessed,owed:owed,monthly:monthly,net:possessed-owed};
+}
+function statusOf(c,planned,spent){
+  if(planned===0&&spent===0)return null;
+  if(c.save){return (planned>0&&spent>=planned)?{k:'ok',t:'🎯 Objectif atteint'}:{k:'info',t:'En cours'};}
+  if(planned===0)return {k:'bad',t:'🔴 Non prévu'};
+  if(spent>planned)return {k:'bad',t:'🔴 Dépassé'};
+  if(spent>=0.8*planned)return {k:'warn',t:'🟠 Presque atteint'};
+  return {k:'ok',t:'🟢 Dans le budget'};
+}
+function health(m){
+  var t=calc(m),w=wealth(),sf=S.safety,out=[];
+  var ico={ok:'🟢',warn:'🟠',bad:'🔴',info:'🔵'};
+  out.push(['Est-ce que je dépense moins que je gagne ?',
+    t.income<=0?['info',"Ajoutez ce que vous gagnez dans « Budget »"]:
+    t.avail>=0?['ok',"Oui, il vous reste de l'argent ce mois-ci"]:['bad',"Non : vous avez déjà dépensé plus que vous n'avez gagné"]]);
+  out.push(['Mon budget est-il bien réparti ?',
+    t.income<=0?['info',"Ajoutez ce que vous gagnez dans « Budget »"]:
+    Math.abs(t.unalloc)<0.5?['ok','Parfait : chaque euro a une place']:
+    t.unalloc>0?['info','Il reste '+e0(t.unalloc)+' à répartir dans le budget']:['warn','Vous prévoyez de dépenser plus que vous ne gagnez']]);
+  out.push(['Mon argent de sécurité est-il suffisant ?',
+    sf.monthly<=0?['info',"Indiquez vos dépenses d'un mois normal dans « Épargne »"]:
+    sf.saved>=6*sf.monthly?['ok','Excellent : de quoi tenir 6 mois']:
+    sf.saved>=3*sf.monthly?['ok','Bien : au moins 3 mois sont couverts']:['warn',"À renforcer : visez d'abord 3 mois de dépenses"]]);
+  var ratio=t.income>0?w.monthly/t.income:null,jp=nextJump(),r2=(jp&&t.income>0&&jp.total>jp.before)?jp.total/t.income:null;
+  out.push(['Mes crédits pèsent-ils trop lourd ?',
+    (w.monthly===0&&!jp)?['ok','Aucun remboursement mensuel renseigné']:
+    ratio===null?['info',"Ajoutez ce que vous gagnez dans « Budget »"]:
+    ratio>0.35?['warn',"C'est élevé ("+Math.round(ratio*100)+" % de vos revenus) : on conseille en général de rester sous 35 %"]:
+    (r2!==null&&r2>0.35)?['warn','Raisonnable aujourd\'hui ('+Math.round(ratio*100)+' % de vos revenus), mais cela passera à '+Math.round(r2*100)+' % en '+monthLabel(jp.m).toLowerCase()+', à la fin du différé']:
+    ['ok','Raisonnable ('+Math.round(ratio*100)+' % de vos revenus, repère courant : moins de 35 %)']]);
+  return out.map(function(x){return {q:x[0],k:x[1][0],t:ico[x[1][0]]+' '+x[1][1]};});
+}
+
+/* ───────────── Interface : petits composants ───────────── */
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},2400);}
+function monthSwitch(){
+  var isNow=ui.month===curMonth();
+  return '<div class="mswitch"><button data-act="prevMonth" aria-label="Mois précédent">◀</button><div style="text-align:center"><b>'+monthLabel(ui.month)+'</b>'+
+    (isNow?'':'<button class="now" data-act="thisMonth" style="width:auto;height:auto;border:0;background:none;display:block;margin:0 auto">Revenir à ce mois-ci</button>')+
+    '</div><button data-act="nextMonth" aria-label="Mois suivant">▶</button></div>';
+}
+function catRow(c,spent,planned){
+  var st=statusOf(c,planned,spent);
+  var pct=planned>0?Math.min(100,spent/planned*100):(spent>0?100:0);
+  var rest='';
+  if(!c.save&&planned>0)rest=spent<=planned?'Il reste '+e0(planned-spent):e0(spent-planned)+' au-dessus du prévu';
+  if(c.save&&planned>0)rest=spent>=planned?'Mis de côté : '+e0(spent):'Encore '+e0(planned-spent)+' à mettre de côté';
+  return '<button class="row" data-act="editCat" data-id="'+esc(c.id)+'"><span class="ico">'+esc(c.icon||'🏷️')+'</span><span class="grow">'+
+    '<span class="r1"><b>'+esc(c.name)+'</b><span class="amt num">'+e0(spent)+' <small class="muted">/ '+e0(planned)+'</small></span></span>'+
+    '<span class="bar"><i class="'+(st?st.k:'')+'" style="width:'+pct+'%"></i></span>'+
+    '<span class="sub">'+esc(rest)+'</span>'+(st?' <span class="chip '+st.k+'">'+st.t+'</span>':'')+'</span></button>';
+}
+function donut(parts){
+  var total=sum(parts,function(p){return p.value;});
+  if(total<=0)return '<div class="empty"><b>Rien à afficher pour le moment</b>Ajoutez un placement pour voir où est placé votre argent.</div>';
+  var off=0,circles='',n=parts.filter(function(p){return p.value>0;}).length,gap=n>1?0.7:0; /* petit espace entre les parts */
+  parts.forEach(function(p){
+    if(p.value<=0)return;
+    var len=p.value/total*100;
+    circles+='<circle r="15.9155" cx="21" cy="21" fill="none" style="stroke:'+p.color+'" stroke-width="6" stroke-dasharray="'+Math.max(0.1,len-gap)+' '+(100-len+gap)+'" stroke-dashoffset="'+(25-off-gap/2)+'"></circle>';
+    off+=len;
+  });
+  var leg=parts.filter(function(p){return p.value>0;}).map(function(p){
+    return '<div><i style="background:'+p.color+'"></i><span>'+esc(p.label)+'</span><span class="num">'+Math.round(p.value/total*100)+' %</span></div>';}).join('');
+  return '<div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="Répartition de mes placements">'+circles+'</svg><div class="legend">'+leg+'</div></div>';
+}
+function hero(m,t){
+  var mi=monthInfo(m);
+  var sc=S.categories.filter(function(c){return !c.save;});
+  var plan=sum(sc,function(c){return t.pl[c.id]||0;}),sp=sum(sc,function(c){return t.spentBy[c.id]||0;});
+  if(plan<=0){
+    return '<section class="hero"><div class="h-l">Budget restant ce mois-ci</div><div class="h-v num">—</div>'+
+      '<div class="h-s">Fixez combien vous voulez dépenser dans chaque catégorie pour voir ce qu\'il vous reste.</div>'+
+      '<div class="btns"><a class="btn" href="#/budget">Définir mon budget</a></div></section>';
+  }
+  var left=plan-sp,used=Math.round(sp/plan*100),el=mi.isCur?Math.round(mi.day/mi.dim*100):0;
+  var sub;
+  if(left<0)sub='Vous avez dépassé votre budget de <b>'+e0(-left)+'</b>.';
+  else if(mi.isCur)sub='soit environ <b>'+e0(left/mi.left)+'</b> par jour pour les '+mi.left+' jour'+(mi.left>1?'s':'')+' qui restent.';
+  else sub=mi.day>0?'Ce mois est terminé.':"Ce mois n'a pas encore commencé.";
+  var kind,msg;
+  if(left<0){kind='bad';msg='🔴 Budget dépassé';}
+  else if(mi.isCur){
+    if(used<=el+5){kind='ok';msg='🟢 Vous êtes dans les clous';}
+    else{kind='warn';msg="🟠 Vous dépensez plus vite que le mois n'avance";}
+  }else{kind='ok';msg=used>=80?'🟠 Budget presque atteint':'🟢 Budget respecté';}
+  return '<section class="hero"><div class="h-l">Budget restant ce mois-ci</div>'+
+    '<div class="h-v num'+(left<0?' neg':'')+'">'+e0(left)+'</div><div class="h-s">'+sub+'</div>'+
+    '<div class="pace"><div class="pl"><span>Budget utilisé</span><b>'+used+' %</b></div><div class="bar"><i class="'+kind+'" style="width:'+Math.min(100,used)+'%"></i></div>'+
+    (mi.isCur?'<div class="pl"><span>Mois écoulé</span><b>'+el+' %</b></div><div class="bar thin"><i class="time" style="width:'+el+'%"></i></div>':'')+
+    '</div><div class="h-msg">'+msg+'</div></section>';
+}
+
+/* ───────────── Pages ───────────── */
+function viewHome(){
+  var m=ui.month,t=calc(m),w=wealth(),h=monthSwitch();
+  if(!t.incomeList.length&&!S.expenses.length){
+    h+='<section class="group pad" style="margin-bottom:12px"><h2>👋 Pour bien démarrer</h2><ol style="padding-left:20px;margin-top:8px;display:grid;gap:6px">'+
+      '<li>Dans <a href="#/budget">Budget</a>, écrivez ce que vous gagnez et combien vous voulez dépenser par catégorie.</li>'+
+      '<li>Ajoutez vos dépenses avec le bouton ＋ au fil du mois.</li><li>Revenez ici : tout se calcule tout seul.</li></ol></section>';
+  }else if(!S.expenses.length&&t.incomeList.length&&m===curMonth()){
+    h+='<div class="tip sum" style="margin-bottom:12px">🎉 <b>Votre tableau de bord est prêt.</b> Appuyez sur ＋ pour noter votre première dépense : le budget et le bilan se mettent à jour tout seuls.</div>';
+  }
+  var snz=null;try{snz=localStorage.getItem(LS_SNOOZE);}catch(e){}
+  if(daysSince(S.meta.lastBackup)>=7&&(!snz||daysSince(snz)>=7)&&(S.expenses.length>=5||S.investments.length>0||S.debts.length>0)){
+    var dsb=daysSince(S.meta.lastBackup);
+    h+='<div class="banner">💾 Gardez aussi une copie dans vos fichiers (dernière sauvegarde il y a '+dsb+' jour'+(dsb>1?'s':'')+'). <button data-act="exportJSON">Sauvegarder maintenant</button> · <button data-act="snoozeBackup">Plus tard</button></div>';
+  }
+
+  h+=hero(m,t);
+  h+='<div class="trio"><div><div class="k-l">💵 Je gagne</div><div class="k-v num">'+e0(t.income)+'</div></div>'+
+    '<div><div class="k-l">🛒 J\'ai dépensé</div><div class="k-v num">'+e0(t.living)+'</div>'+(t.saved>0?'<div class="sub" style="font-size:12px">+ '+e0(t.saved)+' de côté</div>':'')+'</div>'+
+    '<div><div class="k-l">💎 Ma richesse</div><div class="k-v num'+(w.net<0?' neg':'')+'">'+e0(w.net)+'</div></div></div>';
+  h+='<div class="sec"><h2>Ma santé financière</h2></div><div class="group">'+
+    health(m).map(function(x){return '<div class="hq"><span>'+esc(x.q)+'</span><span class="chip '+x.k+'">'+esc(x.t)+'</span></div>';}).join('')+'</div>';
+  var tip=TIPS[dayNumber()%TIPS.length];
+  h+='<div class="sec"><h2>Le conseil du jour</h2><a class="small" href="#/astuces">Tous les conseils</a></div><div class="tip">💡 '+esc(tip)+'</div>';
+  h+='<div class="sec"><h2>Mon budget, catégorie par catégorie</h2><a class="small" href="#/budget">Voir</a></div><div class="group pad">';
+  var rows=S.categories.filter(function(c){return (t.pl[c.id]||0)>0||(t.spentBy[c.id]||0)>0;});
+  if(!rows.length)h+='<p class="muted">Pas encore de budget : ajoutez vos montants prévus dans « Budget ».</p>';
+  else h+=rows.map(function(c,i){
+    var pc=t.pl[c.id]||0,sp=t.spentBy[c.id]||0,st=statusOf(c,pc,sp),pct=pc>0?Math.min(100,sp/pc*100):(sp>0?100:0);
+    return '<div style="'+(i?'margin-top:12px':'')+'"><div class="r1"><span>'+esc(c.icon)+' '+esc(c.name)+'</span><span class="num small">'+e0(sp)+' <span class="muted">/ '+e0(pc)+'</span></span></div><div class="bar"><i class="'+(st?st.k:'')+'" style="width:'+pct+'%"></i></div></div>';}).join('');
+  h+='</div>';
+  var parts=TYPES.map(function(tn,i){return {label:tn,color:TYPE_COLORS[i],value:sum(S.investments.filter(function(v){return v.type===i;}),function(v){return v.value;})};});
+  h+='<div class="sec"><h2>Où est placé mon argent ?</h2><a class="small" href="#/patrimoine">Voir</a></div><div class="group">'+donut(parts)+'</div>';
+  h+='<p class="hint" style="text-align:center;margin-top:20px">🔒 Vos données restent sur cet appareil. Rien n\'est envoyé nulle part.</p>';
+  return h;
+}
+function viewBudget(){
+  var m=ui.month,t=calc(m),h=monthSwitch();
+  h+='<div class="sec"><h2>Ce que je gagne chaque mois</h2><button class="btn small" data-act="addIncome">+ Ajouter</button></div><div class="group">';
+  if(!t.incomeList.length)h+='<div class="empty"><b>Aucun revenu pour le moment</b>Ajoutez votre salaire et vos autres revenus (loyers reçus, primes…).</div>';
+  h+=t.incomeList.map(function(i){return '<button class="row" data-act="editIncome" data-id="'+esc(i.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(i.label||'Revenu')+'</b></span><span class="amt num">'+e0(i.amount)+'</span></button>';}).join('');
+  h+='<div class="total"><span>Total de ce que je gagne</span><b class="num">'+e0(t.income)+'</b></div></div>';
+  h+='<div class="sec"><h2>Comment je répartis cet argent</h2><button class="btn small" data-act="addCat">+ Catégorie</button></div>';
+  h+='<p class="hint" style="margin:0 0 8px">Touchez une ligne pour changer le montant prévu ou le nom. Le « déjà dépensé » se remplit tout seul quand vous ajoutez des dépenses.</p>';
+  h+='<div class="group">'+S.categories.map(function(c){return catRow(c,t.spentBy[c.id]||0,t.pl[c.id]||0);}).join('')+
+    '<div class="total"><span>Total prévu / réalisé</span><b class="num">'+e0(t.planned)+' / '+e0(t.spent)+'</b></div></div>';
+  h+='<p class="hint" style="margin:8px 0 0">🗓️ Votre budget est mémorisé mois par mois : si vous le modifiez, le changement vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien budget, ce qui permet de les comparer honnêtement.</p>';
+  var unalloc=t.income<=0?['info','Ajoutez ce que vous gagnez pour voir si votre budget est bien réparti.']:
+    Math.abs(t.unalloc)<0.5?['ok','✅ Parfait : chaque euro a une place']:
+    t.unalloc>0?['info','👉 Il reste '+e0(t.unalloc)+' à répartir dans les catégories ci-dessus']:['warn','⚠️ Vous prévoyez de dépenser plus que vous ne gagnez'];
+  var avail=t.avail<0?['bad','⚠️ Vous avez dépensé plus que vous n\'avez gagné ce mois-ci']:['ok','🟢 Vous avez de quoi finir le mois'];
+  h+='<div class="sec"><h2>Le bilan du mois</h2></div><div class="group">'+
+    '<div class="hq"><span>Argent pas encore réparti dans le budget : <b class="num">'+e0(t.unalloc)+'</b></span><span class="chip '+unalloc[0]+'">'+esc(unalloc[1])+'</span></div>'+
+    '<div class="hq"><span>Argent encore disponible ce mois-ci : <b class="num">'+e0(t.avail)+'</b></span><span class="chip '+avail[0]+'">'+esc(avail[1])+'</span></div></div>';
+  h+='<p class="hint">💡 Pour les lignes d\'épargne et de placements, « dépasser » est une bonne nouvelle : cela veut dire que vous avez mis de côté plus que prévu.</p>';
+  return h;
+}
+function expenseItems(){
+  var list=S.expenses.filter(function(e){
+    if(e.date.slice(0,7)!==ui.month)return false;
+    var cid=S.categories.some(function(c){return c.id===e.catId;})?e.catId:'autre';
+    if(ui.filter&&cid!==ui.filter)return false;
+    if(ui.search){var q=ui.search.toLowerCase();if(e.label.toLowerCase().indexOf(q)<0)return false;}
+    return true;
+  });
+  list.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
+  return list;
+}
+function expenseListHTML(){
+  var list=expenseItems(),h='';
+  if(!list.length){
+    return '<div class="group"><div class="empty"><b>Aucune dépense à afficher</b>'+(ui.filter||ui.search?'Essayez un autre filtre.':'Appuyez sur ＋ pour ajouter votre première dépense de ce mois.')+'</div></div>';
+  }
+  var cur='';
+  list.forEach(function(e){
+    if(e.date!==cur){if(cur)h+='</div>';cur=e.date;h+='<div class="day">'+esc(fmtDay(e.date))+'</div><div class="group">';}
+    var c=S.categories.filter(function(c){return c.id===e.catId;})[0]||S.categories.filter(function(c){return c.id==='autre';})[0];
+    h+='<button class="row" data-act="editExpense" data-id="'+esc(e.id)+'"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(e.label||c.name)+'</b><span class="sub" style="display:block">'+esc(c.name)+'</span></span><span class="amt num">'+e2(e.amount)+'</span></button>';
+  });
+  return h+'</div>';
+}
+function viewDepenses(){
+  var h=monthSwitch();
+  var total=sum(expenseItems(),function(e){return e.amount;});
+  h+='<div class="trio" style="grid-template-columns:1fr;margin-bottom:12px"><div><div class="k-l">Total'+(ui.filter||ui.search?' (selon le filtre)':'')+' en '+monthLabel(ui.month).toLowerCase()+'</div><div class="k-v num" id="exp-total">'+e2(total)+'</div></div></div>';
+  h+='<input class="search" id="search" type="search" placeholder="Rechercher une dépense…" value="'+esc(ui.search)+'" aria-label="Rechercher">';
+  h+='<div class="chips"><button class="'+(ui.filter?'':'on')+'" data-act="filterCat" data-id="">Toutes</button>'+
+    S.categories.map(function(c){return '<button class="'+(ui.filter===c.id?'on':'')+'" data-act="filterCat" data-id="'+esc(c.id)+'">'+esc(c.icon)+' '+esc(c.name)+'</button>';}).join('')+'</div>';
+  h+='<div id="exp-list">'+expenseListHTML()+'</div>';
+  h+='<div class="btns"><button class="btn" data-act="exportCSV">⬇️ Exporter mes dépenses (tableur)</button></div>';
+  return h;
+}
+function viewEpargne(){
+  var sf=S.safety,months=sf.monthly>0?sf.saved/sf.monthly:0,p3=sf.monthly>0?Math.min(100,sf.saved/(3*sf.monthly)*100):0;
+  var msg=sf.monthly<=0?['info',"Indiquez vos dépenses d'un mois normal pour calculer combien de temps vous pourriez tenir."]:
+    sf.saved>=6*sf.monthly?['ok','✅ Excellent : vous avez de quoi tenir 6 mois']:
+    sf.saved>=3*sf.monthly?['ok','🟢 Bien : au moins 3 mois sont couverts']:['warn',"🟠 À renforcer : visez d'abord 3 mois de dépenses"];
+  var h='<h1>Mon épargne</h1><div class="sec"><h2>Mon argent de sécurité</h2><button class="btn small" data-act="editSafety">Modifier</button></div>'+
+    '<p class="hint" style="margin:0 0 8px">Une réserve que vous ne touchez qu\'en cas de gros imprévu (panne, perte d\'emploi…). Repère courant : 3 à 6 mois de dépenses.</p>'+
+    '<div class="group pad"><div class="r1"><span>Avec cet argent, je tiens environ</span><b class="num" style="font-size:22px">'+(sf.monthly>0?num(Math.round(months*10)/10)+' mois':'—')+'</b></div>'+
+    '<div class="bar"><i class="'+(sf.saved>=3*sf.monthly&&sf.monthly>0?'ok':'warn')+'" style="width:'+p3+'%"></i></div>'+
+    '<div class="sub" style="margin-top:6px">Argent de côté : <b class="num">'+e0(sf.saved)+'</b> · Objectif 3 mois : <b class="num">'+e0(sf.monthly*3)+'</b> · Objectif 6 mois : <b class="num">'+e0(sf.monthly*6)+'</b></div>'+
+    '<span class="chip '+msg[0]+'">'+esc(msg[1])+'</span></div>';
+  h+='<div class="sec"><h2>Mes projets</h2><button class="btn small" data-act="addGoal">+ Projet</button></div><div class="group">';
+  if(!S.goals.length)h+='<div class="empty"><b>Aucun projet pour le moment</b>Vacances, voiture, achat important… ajoutez un objectif avec une date.</div>';
+  var now=new Date();
+  h+=S.goals.map(function(g){
+    var p=g.target>0?Math.min(100,g.saved/g.target*100):0,missing=Math.max(0,g.target-g.saved);
+    var gp=g.date.split('-').map(Number),mleft=Math.max(1,(gp[0]-now.getFullYear())*12+gp[1]-(now.getMonth()+1));
+    var per=missing>0?missing/mleft:0;
+    return '<button class="row" data-act="editGoal" data-id="'+esc(g.id)+'"><span class="ico">🎯</span><span class="grow"><span class="r1"><b>'+esc(g.name)+'</b><span class="amt num">'+e0(g.saved)+' <small class="muted">/ '+e0(g.target)+'</small></span></span>'+
+      '<span class="bar"><i class="'+(p>=100?'ok':'info')+'" style="width:'+p+'%"></i></span>'+
+      '<span class="sub">'+(missing>0?'Il manque '+e0(missing)+' · pour '+esc(fmtDate(g.date))+' · environ <b>'+e0(per)+'</b> à mettre de côté par mois':'🎉 Objectif atteint !')+'</span></span></button>';
+  }).join('');
+  if(S.goals.length)h+='<div class="total"><span>À mettre de côté chaque mois pour tous mes projets</span><b class="num">'+e0(sum(S.goals,function(g){
+    var gp=g.date.split('-').map(Number),ml=Math.max(1,(gp[0]-now.getFullYear())*12+gp[1]-(now.getMonth()+1));return Math.max(0,g.target-g.saved)/ml;}))+'</b></div>';
+  h+='</div>';
+  return h;
+}
+
+function debtRow(d){
+  var i=debtInfo(d,curMonth()),T=debtTypeOf(d.type),l='',bar='';
+  if(!i.known){
+    l='<span class="sub" style="display:block">'+e0(d.monthly)+' par mois</span>'+(d.remaining>0?'<span class="sub dnote">Touchez pour ajouter la durée du crédit</span>':'');
+  }else if(i.done){
+    l='<span class="sub" style="display:block">Terminé : plus aucune mensualité</span>';
+  }else if(i.inDefer){
+    l='<span class="sub" style="display:block">'+(i.pay>0?e0(i.pay)+' par mois pendant le différé':'Rien à payer pendant le différé')+'</span><span class="chip warn wrap">Différé : encore '+esc(fmtDur(i.monthsToFull))+', puis '+e0(d.monthly)+' par mois dès '+esc(monthLabel(i.fullMonth).toLowerCase())+'</span>';
+  }else{
+    l='<span class="sub" style="display:block">'+e0(d.monthly)+' par mois'+(i.def>0?' · différé terminé':'')+'</span><span class="sub dnote">Il reste '+esc(fmtDur(i.remainingM))+' · fin : '+esc(monthShort(i.endMonth).toLowerCase())+'</span>';
+  }
+  if(i.known&&!d.fromNow)bar='<span class="bar dbar" role="img" aria-label="Crédit avancé à '+Math.round(i.pct)+' % de sa durée"><i class="def" style="width:'+i.defPct+'%"></i><i class="done" style="width:'+i.pct+'%"></i></span>';
+  return '<button class="row" data-act="editDebt" data-id="'+esc(d.id)+'"><span class="ico">'+T[1]+'</span><span class="grow"><b>'+esc(d.name)+'</b>'+l+bar+'</span><span class="amt num">'+e0(d.remaining)+'</span></button>';
+}
+function debtPanels(w,incs){
+  var h='',ratio=incs>0?w.monthly/incs:null,jp=nextJump(),up=jp&&jp.total>jp.before;
+  var chip=(w.monthly===0&&!jp)?['ok','Aucun remboursement mensuel renseigné']:ratio===null?['info','Ajoutez ce que vous gagnez dans « Budget »']:
+    ratio>0.35?['warn',"🟠 C'est élevé : on conseille en général de rester sous 35 %"]:['ok','🟢 Raisonnable (repère courant : moins de 35 %)'];
+  h+='<div class="sec"><h2>Le poids de mes crédits</h2></div><div class="group"><div class="hq"><span>Je rembourse <b class="num">'+e0(w.monthly)+'</b> par mois'+(ratio!==null?', soit <b>'+Math.round(ratio*100)+' %</b> de mes revenus':'')+'.</span><span class="chip '+chip[0]+'">'+esc(chip[1])+'</span></div>';
+  if(up){
+    var r2=incs>0?jp.total/incs:null;
+    h+='<div class="hq"><span>📅 En <b>'+esc(monthLabel(jp.m).toLowerCase())+'</b> (dans '+esc(fmtDur(jp.n))+'), un différé se termine : je rembourserai alors <b class="num">'+e0(jp.total)+'</b> par mois'+(r2!==null?', soit <b>'+Math.round(r2*100)+' %</b> de mes revenus':'')+'.</span>'+
+      (r2!==null?'<span class="chip '+(r2>0.35?'warn':'ok')+'">'+(r2>0.35?'🟠 Au-dessus du repère de 35 %':'🟢 Sous le repère de 35 %')+'</span>':'')+'</div>';
+  }
+  if(w.possessed>0)h+='<div class="hq"><span>Pour 100 € que je possède, je dois <b class="num">'+Math.round(w.owed/w.possessed*100)+' €</b>.</span></div>';
+  h+='</div>';
+  var ev=debtEvents();
+  if(ev.length){
+    h+='<div class="sec"><h2>Ce qui va changer</h2></div><div class="group">'+ev.slice(0,8).map(function(e){
+      var when=e.n<=0?'ce mois-ci':'dans '+fmtDur(e.n);
+      return '<div class="row"><span class="ico">'+(e.k==='full'?'📈':'🏁')+'</span><span class="grow"><b>'+esc(e.d.name)+'</b><span class="sub" style="display:block">'+
+        (e.k==='full'?'Fin du différé : la mensualité passe de '+e0(e.from)+' à '+e0(e.to):'Dernier remboursement')+'</span><span class="sub dnote">'+esc(when.charAt(0).toUpperCase()+when.slice(1))+'</span></span><span class="amt num" style="text-align:right;white-space:nowrap">'+esc(monthShort(e.m))+'</span></div>';
+    }).join('')+'</div>';
+  }
+  return h;
+}
+function viewPatrimoine(){
+  var h='<h1>Mon patrimoine</h1><div class="seg" role="tablist"><button class="'+(ui.seg==='placements'?'on':'')+'" data-act="seg" data-v="placements">Mes placements</button><button class="'+(ui.seg==='richesse'?'on':'')+'" data-act="seg" data-v="richesse">Ma richesse</button></div>';
+  var w=wealth();
+  if(ui.seg==='placements'){
+    var gain=w.invValue-w.invCost,gp=w.invCost>0?gain/w.invCost*100:0;
+    h+='<div class="trio"><div><div class="k-l">J\'ai mis</div><div class="k-v num">'+e0(w.invCost)+'</div></div><div><div class="k-l">Ça vaut aujourd\'hui</div><div class="k-v num">'+e0(w.invValue)+'</div></div>'+
+      '<div><div class="k-l">Gain ou perte</div><div class="k-v num'+(gain<0?' neg':'')+'">'+(gain>0?'+':'')+e0(gain)+'</div><div class="sub">'+(w.invCost>0?(gp>0?'+':'')+num(Math.round(gp*10)/10)+' %':'')+'</div></div></div>';
+    h+='<div class="sec"><h2>Où est placé mon argent ?</h2></div><div class="group">'+donut(TYPES.map(function(tn,i){return {label:tn,color:TYPE_COLORS[i],value:sum(S.investments.filter(function(v){return v.type===i;}),function(v){return v.value;})};}))+'</div>';
+    h+='<div class="sec"><h2>Mes placements</h2><button class="btn small" data-act="addInv">+ Ajouter</button></div>'+
+      '<p class="hint" style="margin:0 0 8px">Pour chaque ligne : combien vous avez mis, et combien ça vaut aujourd\'hui. Pour un bien immobilier, mettez sa valeur actuelle ici et le crédit restant dans « Ma richesse ».</p><div class="group">';
+    if(!S.investments.length)h+='<div class="empty"><b>Aucun placement pour le moment</b>Bourse, immobilier, crypto, or… ajoutez votre premier placement.</div>';
+    h+=S.investments.map(function(v){
+      var g=v.value-v.invested,gp2=v.invested>0?g/v.invested*100:0;
+      return '<button class="row" data-act="editInv" data-id="'+esc(v.id)+'"><span class="ico">'+TYPE_ICONS[v.type]+'</span><span class="grow"><span class="r1"><b>'+esc(v.name)+'</b><span class="amt num">'+e0(v.value)+'</span></span>'+
+        '<span class="sub">'+esc(TYPES[v.type])+' · mis : '+e0(v.invested)+'</span></span><span class="chip '+(g>=0?'ok':'bad')+'" style="margin:0">'+(g>0?'+':'')+(v.invested>0?num(Math.round(gp2*10)/10)+' %':e0(g))+'</span></button>';
+    }).join('');
+    h+='</div>';
+  }else{
+    var a=S.assets,incs=calc(curMonth()).income,ratio=incs>0?w.monthly/incs:null;
+    h+='<div class="hero" style="margin-bottom:12px"><div class="h-l">💎 Ma richesse nette</div><div class="h-v num'+(w.net<0?' neg':'')+'">'+e0(w.net)+'</div><div class="h-s">Ce que je possède ('+e0(w.possessed)+') moins ce que je dois ('+e0(w.owed)+').</div></div>';
+    h+='<div class="sec"><h2>Ce que je possède</h2><button class="btn small" data-act="editAssets">Modifier</button></div><div class="group">'+
+      [['🏦','Argent sur mes comptes courants',a.cash],['🐖','Épargne (livrets, comptes d\'épargne)',a.savings],['📈','Mes placements (calculé)',w.invValue],['🏠','Ma résidence principale',a.home],['🚗','Voiture et objets de valeur',a.goods],['📦','Autres choses que je possède',a.other]].map(function(r){
+        return '<div class="row"><span class="ico">'+r[0]+'</span><span class="grow">'+esc(r[1])+'</span><span class="amt num">'+e0(r[2])+'</span></div>';}).join('')+
+      '<div class="total"><span>Total de ce que je possède</span><b class="num">'+e0(w.possessed)+'</b></div></div>';
+    h+='<p class="hint">L\'argent mis de côté pour vos projets est déjà dans votre épargne : ne le comptez pas deux fois.</p>';
+    h+='<div class="sec"><h2>Ce que je dois</h2><button class="btn small" data-act="addDebt">+ Ajouter</button></div><div class="group">';
+    if(!S.debts.length)h+='<div class="empty"><b>Aucune dette renseignée</b>Crédit immobilier, auto, consommation…</div>';
+    h+=S.debts.map(debtRow).join('')+'<div class="total"><span>Total de ce que je dois</span><b class="num">'+e0(w.owed)+'</b></div></div>';
+    h+=debtPanels(w,incs);
+  }
+  return h;
+}
+/* ───────────── Bilan : voir une année, comparer des mois et des années ───────────── */
+var SHORT=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+var INITIALS=['J','F','M','A','M','J','J','A','S','O','N','D'];
+function monthShort(m){var p=m.split('-');return SHORT[+p[1]-1]+' '+p[0];}
+function monthsOfYear(y){var a=[];for(var i=1;i<=12;i++)a.push(y+'-'+pad(i));return a;}
+function firstMonth(){var f=curMonth();S.expenses.forEach(function(e){var k=e.date.slice(0,7);if(k<f)f=k;});return f;}
+function lastMonth(){var l=curMonth();S.expenses.forEach(function(e){var k=e.date.slice(0,7);if(k>l)l=k;});return l;}
+function yearBounds(){return {min:+firstMonth().slice(0,4),max:+lastMonth().slice(0,4)};}
+function monthList(){var out=[],f=firstMonth(),m=lastMonth(),g=0;while(m>=f&&g++<240){out.push(m);m=shiftMonth(m,-1);}return out;}
+/* Additionne les mois qui ont au moins une dépense (un mois vide n'est pas « un mois à zéro », il n'est pas suivi). */
+function aggregate(months){
+  var r={n:0,income:0,living:0,saved:0,left:0,by:{}};
+  months.forEach(function(m){
+    var t=calc(m);if(!t.count)return;
+    r.n++;r.income+=t.income;r.living+=t.living;r.saved+=t.saved;r.left+=t.income-t.spent;
+    Object.keys(t.spentBy).forEach(function(k){r.by[k]=(r.by[k]||0)+t.spentBy[k];});
+  });
+  return r;
+}
+function sgn(d){return (d>0?'+':d<0?'−':'')+e0(Math.abs(d));}
+function dchip(a,b,good){
+  var d=a-b;
+  if(Math.abs(d)<0.5)return '<span class="chip info">Identique</span>';
+  var up=d>0,ok=good==='up'?up:!up;
+  return '<span class="chip '+(ok?'ok':(good==='down'?'warn':'bad'))+'">'+(up?'▲ ':'▼ ')+sgn(d)+'</span>';
+}
+function wealthBlock(y){
+  var cm=curMonth(),pts=[];
+  monthsOfYear(y).forEach(function(m,i){if(m>cm)return;var v=wealthAt(m);if(v!==null)pts.push({i:i,m:m,v:v});});
+  if(pts.length<2)return '<div class="group pad"><p class="muted small">La courbe apparaîtra dès que votre richesse aura été enregistrée sur deux mois différents. C\'est automatique : chaque fois que vous mettez à jour « Patrimoine », la valeur du mois est mémorisée.</p></div>';
+  var vals=pts.map(function(p){return p.v;}),min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),span=(max-min)||1;
+  var X=function(i){return ((i+0.5)/12*300).toFixed(1);},Y=function(v){return (90-(v-min)/span*80).toFixed(1);};
+  var line=pts.map(function(p){return X(p.i)+','+Y(p.v);}).join(' ');
+  var a=pts[0],z=pts[pts.length-1],d=z.v-a.v;
+  return '<div class="group pad"><div class="r1"><span class="num small muted nw">'+esc(MONTHS[+a.m.slice(5)-1])+' : '+e0(a.v)+'</span><span class="num small nw"><b>'+esc(MONTHS[+z.m.slice(5)-1])+' : '+e0(z.v)+'</b></span></div>'+
+    '<svg class="wsvg" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Courbe de ma richesse en '+y+'"><polygon points="'+X(a.i)+',100 '+line+' '+X(z.i)+',100" fill="var(--blue)" opacity=".13"></polygon>'+
+    '<polyline points="'+line+'" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline></svg>'+
+    '<div class="cols">'+INITIALS.map(function(l){return '<em class="ini">'+l+'</em>';}).join('')+'</div>'+
+    '<p style="margin-top:10px">Entre '+esc(MONTHS[+a.m.slice(5)-1].toLowerCase())+' et '+esc(MONTHS[+z.m.slice(5)-1].toLowerCase())+', ma richesse '+(Math.abs(d)<0.5?'n\'a pas bougé.':'a '+(d>0?'augmenté':'baissé')+' de <b>'+e0(Math.abs(d))+'</b>.')+'</p>'+
+    '<p class="hint">Elle bouge avec l\'argent mis de côté, les crédits remboursés et la valeur de vos placements.</p></div>';
+}
+function bilanYear(){
+  var b=ui.bilan,bd=yearBounds();
+  if(b.year<bd.min)b.year=bd.min;if(b.year>bd.max)b.year=bd.max;
+  var y=b.year,cm=curMonth(),months=monthsOfYear(y),agg=aggregate(months);
+  var h='<div class="ysw"><button data-act="yearPrev" aria-label="Année précédente"'+(y<=bd.min?' disabled':'')+'>◀</button><b>'+y+'</b><button data-act="yearNext" aria-label="Année suivante"'+(y>=bd.max?' disabled':'')+'>▶</button></div>';
+  if(!agg.n)return h+'<div class="group"><div class="empty"><b>Aucune dépense enregistrée en '+y+'</b>Ajoutez vos dépenses avec le bouton ＋ : le bilan se remplit tout seul, mois après mois.</div></div>';
+  var rate=agg.income>0?agg.saved/agg.income*100:null;
+  var msg=rate===null?null:rate>=20?'🟢 Excellent : plus de 20 % de vos revenus mis de côté':rate>=10?'🟢 Bien : dans le repère courant (10 à 20 % des revenus)':rate>=1?'🟠 Un peu juste : le repère courant est de 10 % des revenus':'🔴 Presque rien mis de côté sur cette période';
+  var withCur=(y===+cm.slice(0,4))&&calc(cm).count>0;
+  h+='<section class="hero"><div class="h-l">En '+y+', j\'ai mis de côté</div><div class="h-v num">'+e0(agg.saved)+'</div>'+
+    '<div class="h-s">'+(rate!==null?'soit <b>'+Math.round(rate)+' %</b> de ce que j\'ai gagné.':'&nbsp;')+'</div>'+
+    '<div class="pace"><div class="pl"><span>Calculé sur '+agg.n+' mois suivi'+(agg.n>1?'s':'')+(withCur?' (le mois en cours est inclus)':'')+'</span></div></div>'+
+    (msg?'<div class="h-msg">'+msg+'</div>':'')+'</section>';
+  h+='<div class="trio"><div><div class="k-l">💵 J\'ai gagné</div><div class="k-v num">'+e0(agg.income)+'</div></div>'+
+    '<div><div class="k-l">🛒 J\'ai dépensé</div><div class="k-v num">'+e0(agg.living)+'</div><div class="sub" style="font-size:12px">≈ '+e0(agg.living/agg.n)+' par mois</div></div>'+
+    '<div><div class="k-l">💶 Il me reste</div><div class="k-v num'+(agg.left<0?' neg':'')+'">'+e0(agg.left)+'</div></div></div>';
+  /* Graphique : une colonne par mois */
+  var mx=0,ms=months.map(function(m){var t=calc(m);mx=Math.max(mx,t.income,t.living+t.saved);return {m:m,t:t};});
+  if(mx<=0)mx=1;
+  var cols=ms.map(function(x,i){
+    var t=x.t,has=t.count>0;
+    var lv=has?t.living/mx*100:0,sv=has?t.saved/mx*100:0,ib=has&&t.income>0?t.income/mx*100:null;
+    return '<button class="col'+(has?'':' off')+'" data-act="goMonth" data-m="'+x.m+'" aria-label="'+esc(monthLabel(x.m))+(has?' : dépensé '+e0(t.living)+', mis de côté '+e0(t.saved):' : rien enregistré')+'">'+
+      '<span class="stack">'+(ib!==null?'<i class="inc" style="bottom:'+ib.toFixed(1)+'%"></i>':'')+'<i class="lv" style="height:'+lv.toFixed(1)+'%"></i><i class="sv" style="height:'+sv.toFixed(1)+'%"></i></span><em>'+INITIALS[i]+'</em></button>';
+  }).join('');
+  h+='<div class="sec"><h2>Mois après mois</h2></div><div class="group pad"><div class="cols">'+cols+'</div>'+
+    '<div class="legend2"><span><i style="background:var(--blue)"></i>Dépensé</span><span><i style="background:var(--ok)"></i>Mis de côté</span><span><i style="background:var(--s2)"></i>Gagné</span></div>'+
+    '<p class="hint" style="margin-top:6px">Touchez un mois pour voir ses dépenses.</p></div>';
+  /* Tableau : le détail de chaque mois */
+  var rows=ms.filter(function(x){return x.m<=cm||x.t.count>0;}).map(function(x){
+    var t=x.t,has=t.count>0,left=t.income-t.spent;
+    return '<button class="trb" data-act="goMonth" data-m="'+x.m+'"><span class="tr"><span>'+esc(SHORT[+x.m.slice(5)-1])+(x.m===cm?' <small class="muted">•</small>':'')+'</span>'+
+      (has?'<span class="num">'+e0(t.living)+'</span><span class="num">'+e0(t.saved)+'</span><span class="num'+(left<0?' neg':'')+'">'+e0(left)+'</span>':'<span class="dim">—</span><span class="dim">—</span><span class="dim">—</span>')+'</span></button>';
+  }).join('');
+  h+='<div class="sec"><h2>Le détail de chaque mois</h2></div><div class="group"><div class="tr h"><span>Mois</span><span>Dépensé</span><span>De côté</span><span>Reste</span></div>'+rows+
+    '<div class="tr t"><span>Total</span><span class="num">'+e0(agg.living)+'</span><span class="num">'+e0(agg.saved)+'</span><span class="num'+(agg.left<0?' neg':'')+'">'+e0(agg.left)+'</span></div>'+
+    '<div class="tr"><span class="dim">Moyenne</span><span class="num dim">'+e0(agg.living/agg.n)+'</span><span class="num dim">'+e0(agg.saved/agg.n)+'</span><span class="num dim">'+e0(agg.left/agg.n)+'</span></div></div>'+
+    '<p class="hint">« Dépensé » = vos dépenses courantes. « De côté » = épargne et placements. « Reste » = ce que vous avez gagné moins tout ce qui est sorti.</p>';
+  /* Où est parti l'argent */
+  var lvc=S.categories.filter(function(c){return !c.save&&(agg.by[c.id]||0)>0;}).sort(function(p,q){return agg.by[q.id]-agg.by[p.id];});
+  var top=lvc.length?agg.by[lvc[0].id]:1;
+  h+='<div class="sec"><h2>Où est parti mon argent en '+y+'</h2></div><div class="group pad">'+(lvc.length?lvc.map(function(c,i){
+    var v=agg.by[c.id];
+    return '<div style="'+(i?'margin-top:12px':'')+'"><div class="r1"><span>'+esc(c.icon)+' '+esc(c.name)+'</span><span class="num small nw">'+e0(v)+' <span class="muted">· '+Math.round(v/agg.living*100)+'\u00a0%</span></span></div><div class="bar"><i class="info" style="width:'+(v/top*100).toFixed(1)+'%"></i></div></div>';}).join(''):'<p class="muted">Aucune dépense courante.</p>')+'</div>';
+  var svc=S.categories.filter(function(c){return c.save&&(agg.by[c.id]||0)>0;});
+  if(svc.length)h+='<p class="hint">Mis de côté : '+svc.map(function(c){return esc(c.icon)+' '+esc(c.name)+' '+e0(agg.by[c.id]);}).join(' · ')+'</p>';
+  h+='<div class="sec"><h2>Ma richesse mois après mois</h2></div>'+wealthBlock(y);
+  return h;
+}
+function bilanCompare(){
+  var b=ui.bilan,cm=curMonth(),cy=+cm.slice(0,4),isM=b.mode==='mois',bd=yearBounds();
+  if(!b.a||!b.b){var lf=shiftMonth(cm,-1);if(calc(lf).count>0){b.a=lf;b.b=shiftMonth(lf,-1);}else{b.a=cm;b.b=lf;}}
+  if(!b.ya||!b.yb){b.ya=cy;b.yb=cy-1;}
+  var h='<div class="seg" role="tablist"><button class="'+(isM?'on':'')+'" data-act="cmpMode" data-v="mois">Mois contre mois</button><button class="'+(isM?'':'on')+'" data-act="cmpMode" data-v="annee">Année contre année</button></div>';
+  var opts,ka,kb,va,vb;
+  if(isM){
+    var list=monthList();[b.a,b.b].forEach(function(m){if(list.indexOf(m)<0)list.push(m);});
+    list.sort().reverse();
+    opts=list.map(function(m){return [m,monthShort(m)];});ka='a';kb='b';va=b.a;vb=b.b;
+  }else{
+    var ys=[];for(var y=bd.max;y>=bd.min;y--)ys.push(y);
+    [b.ya,b.yb].forEach(function(y){if(ys.indexOf(y)<0)ys.push(y);});
+    ys.sort(function(p,q){return q-p;});
+    opts=ys.map(function(y){return [String(y),String(y)];});ka='ya';kb='yb';va=b.ya;vb=b.yb;
+  }
+  var sel=function(k,val,label){return '<label>'+label+'<select data-cmp="'+k+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===String(val)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label>';};
+  h+='<div class="pick">'+sel(ka,va,'Je regarde')+sel(kb,vb,'Je compare avec')+'</div>';
+  if(isM)h+='<div class="chips wrap" style="margin-top:10px"><button data-act="cmpPrev">↩ Avec le mois d\'avant</button><button data-act="cmpYoY">📅 Avec le même mois l\'an dernier</button></div>';
+  var A,B,la,lb,ha,hb,avg=false,wa,wb;
+  if(isM){
+    A=aggregate([b.a]);B=aggregate([b.b]);la=monthLabel(b.a).toLowerCase();lb=monthLabel(b.b).toLowerCase();ha=monthShort(b.a);hb=monthShort(b.b);
+    wa=wealthAt(b.a);wb=wealthAt(b.b);
+  }else{
+    A=aggregate(monthsOfYear(b.ya));B=aggregate(monthsOfYear(b.yb));la=String(b.ya);lb=String(b.yb);ha=la;hb=lb;avg=(A.n!==B.n);
+    wa=wealthAt(b.ya+'-12'<=cm?b.ya+'-12':cm);wb=wealthAt(b.yb+'-12'<=cm?b.yb+'-12':cm);
+  }
+  if(!A.n||!B.n){
+    return h+'<div class="group" style="margin-top:12px"><div class="empty"><b>Aucune dépense enregistrée en '+esc(!A.n?la:lb)+'</b>Choisissez deux périodes qui contiennent des dépenses pour les comparer.</div></div>';
+  }
+  var da=avg?A.n:1,db=avg?B.n:1;
+  /* La phrase qui résume */
+  var a1=A.living/da,b1=B.living/db,d1=a1-b1,per=avg?' par mois (en moyenne)':'';
+  var s=Math.abs(d1)<0.5?'Vous avez dépensé <b>autant</b>'+per+' en '+esc(la)+' qu\'en '+esc(lb)+'.':
+    'Vous avez dépensé <b>'+e0(Math.abs(d1))+' de '+(d1<0?'moins':'plus')+'</b>'+per+' en '+esc(la)+' qu\'en '+esc(lb)+(b1>0?' ('+(d1<0?'−':'+')+Math.round(Math.abs(d1)/b1*100)+'\u00a0%)':'')+'.';
+  var ds=A.saved/da-B.saved/db;
+  if(Math.abs(ds)>=0.5)s+=' Vous avez mis de côté <b>'+e0(Math.abs(ds))+' de '+(ds>0?'plus':'moins')+'</b>.';
+  h+='<div class="tip sum" style="margin-top:12px">'+s+'</div>';
+  var notes=[];
+  if(va===vb)notes.push('Vous comparez deux fois la même période : choisissez-en une autre.');
+  if(isM&&(b.a===cm||b.b===cm))notes.push('⏳ Le mois en cours n\'est pas terminé : l\'écart peut encore changer d\'ici la fin du mois.');
+  if(!isM&&(b.ya===cy||b.yb===cy)&&calc(cm).count>0)notes.push('⏳ '+cy+' inclut le mois en cours, qui n\'est pas terminé.');
+  if(!isM&&avg)notes.push('ℹ️ Les deux années n\'ont pas le même nombre de mois suivis ('+A.n+' en '+la+', '+B.n+' en '+lb+') : on compare donc la moyenne par mois.');
+  notes.forEach(function(n){h+='<p class="hint">'+esc(n)+'</p>';});
+  /* Vue d'ensemble : une ligne par grandeur, lisible même sur un petit écran */
+  var pa=avg?' par mois':'';
+  var ov=function(label,x,y,good,money){
+    var f=function(v){return v===null?'—':e0(v);};
+    return '<div class="cc"><div class="r1"><b>'+label+'</b>'+(x===null||y===null?'':dchip(x,y,good))+'</div>'+
+      '<div class="sub"><span class="num">'+esc(ha)+' : <b>'+f(x)+'</b></span> · <span class="num">'+esc(hb)+' : '+f(y)+'</span>'+(money?pa:'')+'</div></div>';
+  };
+  h+='<div class="sec"><h2>En un coup d\'œil</h2></div><div class="group">'+
+    ov('💵 Gagné',A.income/da,B.income/db,'up',true)+ov('🛒 Dépensé',A.living/da,B.living/db,'down',true)+
+    ov('🐷 Mis de côté',A.saved/da,B.saved/db,'up',true)+ov('💶 Il reste',A.left/da,B.left/db,'up',true)+
+    ov('💎 Ma richesse (fin de période)',wa,wb,'up',false)+'</div>';
+  /* Graphique des deux années, mois par mois */
+  if(!isM){
+    var ma=monthsOfYear(b.ya).map(function(m){return calc(m).living;}),mb=monthsOfYear(b.yb).map(function(m){return calc(m).living;});
+    var mxv=Math.max.apply(null,ma.concat(mb).concat([1]));
+    var cs=ma.map(function(v,i){return '<span class="col" aria-hidden="true"><span class="pair"><i class="a" style="height:'+(v/mxv*100).toFixed(1)+'%"></i><i class="b" style="height:'+(mb[i]/mxv*100).toFixed(1)+'%"></i></span><em>'+INITIALS[i]+'</em></span>';}).join('');
+    h+='<div class="sec"><h2>Dépenses mois par mois</h2></div><div class="group pad"><div class="cols">'+cs+'</div>'+
+      '<div class="legend2"><span><i style="background:var(--blue)"></i>'+esc(la)+'</span><span><i style="background:var(--s2)"></i>'+esc(lb)+'</span></div></div>';
+  }
+  /* Catégorie par catégorie, les plus grands écarts d'abord */
+  var cats=S.categories.map(function(c){var x=(A.by[c.id]||0)/da,y2=(B.by[c.id]||0)/db;return {c:c,a:x,b:y2,d:x-y2};})
+    .filter(function(x){return x.a>0.005||x.b>0.005;}).sort(function(p,q){return Math.abs(q.d)-Math.abs(p.d);});
+  h+='<div class="sec"><h2>Catégorie par catégorie</h2></div><p class="hint" style="margin:0 0 8px">Les plus grands écarts d\'abord.</p><div class="group">'+
+    cats.map(function(x){return '<div class="cc"><div class="r1"><b>'+esc(x.c.icon)+' '+esc(x.c.name)+'</b>'+dchip(x.a,x.b,x.c.save?'up':'down')+'</div>'+
+      '<div class="sub"><span class="num">'+esc(ha)+' : <b>'+e0(x.a)+'</b></span> · <span class="num">'+esc(hb)+' : '+e0(x.b)+'</span>'+pa+'</div></div>';}).join('')+'</div>'+
+    '<p class="hint">🟢 = en votre faveur (moins dépensé, plus mis de côté). 🟠 = à surveiller.</p>';
+  return h;
+}
+function viewBilan(){
+  var b=ui.bilan;
+  var h='<h1>Mon bilan</h1><div class="seg" role="tablist"><button class="'+(b.tab==='annee'?'on':'')+'" data-act="bilanTab" data-v="annee">Mon année</button><button class="'+(b.tab==='comparer'?'on':'')+'" data-act="bilanTab" data-v="comparer">Comparer</button></div>';
+  return h+(b.tab==='annee'?bilanYear():bilanCompare());
+}
+function viewAstuces(){
+  var idx=dayNumber()%TIPS.length;
+  var h='<h1>Astuces et ressources gratuites</h1><div class="tip" style="font-size:17px;font-weight:600">💡 '+esc(TIPS[idx])+'</div><p class="hint">Le conseil change tout seul chaque jour.</p>';
+  h+='<div class="sec"><h2>Tous les conseils</h2></div><div class="group">'+TIPS.map(function(t,i){return '<div class="row" style="align-items:flex-start"><span class="muted num" style="min-width:24px">'+(i+1)+'</span><span class="grow">'+esc(t)+'</span></div>';}).join('')+'</div>';
+  h+='<div class="sec"><h2>Se former gratuitement</h2></div><div class="group">'+RESOURCES.map(function(r){return '<a class="row" href="'+esc(r.u)+'" target="_blank" rel="noopener noreferrer"><span class="ico">🔗</span><span class="grow"><b>'+esc(r.n)+'</b><span class="sub" style="display:block">'+esc(r.d)+'</span></span><span>↗</span></a>';}).join('')+'</div>';
+  h+='<p class="hint">ℹ️ Ces conseils sont généraux et pédagogiques. Ils ne remplacent pas l\'avis d\'un professionnel pour votre situation personnelle. Les liens ouvrent des sites externes : c\'est la seule fois où l\'appli sort de votre appareil, et uniquement si vous touchez un lien.</p>';
+  return h;
+}
+function viewReglages(){
+  var h='<h1>Réglages et aide</h1>';
+  var tp=themePref();
+  h+='<div class="sec"><h2>Apparence</h2></div><div class="group pad"><div class="seg" role="group" aria-label="Apparence" style="margin-bottom:8px">'+[['auto','🌗 Automatique'],['light','☀️ Clair'],['dark','🌙 Sombre']].map(function(t){return '<button type="button" data-act="theme" data-v="'+t[0]+'" class="'+(tp===t[0]?'on':'')+'" aria-pressed="'+(tp===t[0])+'">'+t[1]+'</button>';}).join('')+'</div><p class="hint" style="margin-top:0">« Automatique » suit le réglage de votre téléphone. Clair ou Sombre s\'applique toujours, quel que soit ce réglage. Ce choix reste sur cet appareil.</p></div>';
+  h+='<div class="sec"><h2>Premiers pas</h2></div><div class="group">'+
+    '<details open><summary>Comment ça marche ?</summary><div class="pad"><ol>'+
+    '<li><b>Budget</b> : écrivez ce que vous gagnez, puis combien vous prévoyez de dépenser dans chaque catégorie.</li>'+
+    '<li><b>Dépenses</b> : à chaque achat, appuyez sur ＋ (date, montant, catégorie). Le budget se met à jour tout seul.</li>'+
+    '<li><b>Bilan</b> : voyez votre année mois par mois, puis comparez deux mois ou deux années pour savoir si vous progressez.</li>'+
+    '<li><b>Épargne</b> : vérifiez votre argent de sécurité et suivez vos projets.</li>'+
+    '<li><b>Patrimoine</b> : notez vos placements, puis ce que vous possédez et ce que vous devez.</li>'+
+    '<li><b>Accueil</b> : le résumé de tout, avec le conseil du jour.</li></ol>'+
+    '<p class="hint">Chaque nouveau mois, changez simplement de mois avec les flèches ◀ ▶. Gardez tout dans la même appli : elle trie par mois et par année toute seule. Votre budget est mémorisé mois par mois : quand vous le modifiez, le changement vaut à partir du mois affiché, et les mois passés ne bougent pas.</p></div></details>'+
+    '<details><summary>Les mots simples</summary><div class="pad"><dl class="lex">'+
+    '<dt>Budget</dt><dd>Le plan de ce que vous comptez dépenser ce mois-ci, ligne par ligne.</dd>'+
+    '<dt>Catégorie</dt><dd>Une case pour ranger vos dépenses : courses, transport, loisirs…</dd>'+
+    '<dt>Revenus</dt><dd>L\'argent qui rentre : salaire, loyers reçus, primes…</dd>'+
+    '<dt>Épargne</dt><dd>L\'argent que vous mettez de côté au lieu de le dépenser.</dd>'+
+    '<dt>Argent de sécurité</dt><dd>Une réserve pour les coups durs. Repère courant : 3 à 6 mois de dépenses.</dd>'+
+    '<dt>Placement</dt><dd>De l\'argent investi pour qu\'il rapporte avec le temps (bourse, immobilier, crypto, or…).</dd>'+
+    '<dt>Gain / perte</dt><dd>Ce que vous avez gagné (+) ou perdu (−) sur un placement.</dd>'+
+    '<dt>Crédit (dette)</dt><dd>De l\'argent emprunté que vous devez rembourser.</dd>'+
+    '<dt>Richesse nette</dt><dd>Tout ce que vous possédez moins tout ce que vous devez (on dit aussi « patrimoine »).</dd></dl></div></details>'+
+    '<details><summary>Installer l\'appli sur mon téléphone</summary><div class="pad"><ul>'+
+    '<li><b>iPhone / iPad</b> : ouvrez l\'appli dans Safari, touchez le bouton Partager, puis « Sur l\'écran d\'accueil ».</li>'+
+    '<li><b>Android</b> : dans Chrome, ouvrez le menu ⋮ puis « Installer l\'application » (ou « Ajouter à l\'écran d\'accueil »).</li>'+
+    '<li><b>Ordinateur</b> : dans Chrome ou Edge, cliquez sur l\'icône d\'installation à droite de la barre d\'adresse.</li></ul>'+
+    (deferredInstall?'<div class="btns"><button class="btn primary" data-act="installApp">📲 Installer maintenant</button></div>':'')+'</div></details>'+
+    '<div class="pad"><button class="btn" data-act="replayTour">👀 Revoir la visite en images</button></div></div>';
+  h+='<div class="sec"><h2>Mes données</h2></div><div class="group pad"><p class="muted small">🔒 Tout est enregistré uniquement sur cet appareil, dans ce navigateur. Il n\'y a pas de compte et pas de serveur : personne d\'autre que vous ne peut voir vos chiffres. En contrepartie, si vous effacez les données du navigateur ou changez de téléphone, elles disparaissent : faites une sauvegarde de temps en temps.</p>'+
+    '<div class="btns"><button class="btn primary" data-act="exportJSON">💾 Sauvegarder mes données</button><button class="btn" data-act="importJSON">📂 Restaurer une sauvegarde</button></div>'+
+    '<input type="file" id="file-in" accept="application/json,.json" hidden>'+
+    '<p class="hint">Dernière sauvegarde : '+esc(S.meta.lastBackup?fmtDay(S.meta.lastBackup):'jamais')+'</p>'+
+    '<div class="btns"><button class="btn" data-act="exportCSV">⬇️ Exporter les dépenses (tableur)</button></div></div>';
+  h+='<div class="sec"><h2>Sauvegarde automatique</h2></div><div class="group pad">'+
+    '<p class="muted small">Chaque jour, l\'appli garde une copie de vos données sur cet appareil (les 30 dernières). Si vous vous trompez ou effacez quelque chose, vous pouvez revenir en arrière.</p>'+
+    '<p class="small" id="snap-status" aria-live="polite">Vérification…</p><p class="small muted" id="snap-persist"></p>'+
+    '<div class="btns"><button class="btn" data-act="snapList">🕘 Revenir à une version précédente</button></div>'+
+    '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
+  h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
+    '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.6</p></div>';
+  return h;
+}
+/* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
+/* ui.onb = { mode:'welcome'|'tour'|'intro'|'wizard', slide, step, a:{réponses}, replay }
+   La visite n'écrit JAMAIS de données : les exemples sont des écrans fixes.
+   Le questionnaire garde un brouillon local (patrimo.draft) tant qu'il n'est pas terminé. */
+function newOnb(){return {mode:'welcome',slide:0,step:0,a:{},replay:false};}
+
+function mrow(ic,name,spent,planned,k,rest,chip){
+  var pct=planned>0?Math.min(100,spent/planned*100):0;
+  return '<div class="row"><span class="ico">'+ic+'</span><span class="grow"><span class="r1"><b>'+name+'</b><span class="amt num">'+e0(spent)+' <small class="muted">/ '+e0(planned)+'</small></span></span>'+
+    '<span class="bar"><i class="'+k+'" style="width:'+pct+'%"></i></span><span class="sub">'+rest+'</span> <span class="chip '+k+'">'+chip+'</span></span></div>';
+}
+function mexp(ic,label,cat,amount){
+  return '<div class="row"><span class="ico">'+ic+'</span><span class="grow"><b>'+label+'</b><span class="sub" style="display:block">'+cat+'</span></span><span class="amt num">'+e2(amount)+'</span></div>';
+}
+function mcmp(ic,name,a,b,mx){
+  var d=a-b;
+  return '<div class="cmp"><div class="r1"><span>'+ic+' '+name+'</span><span class="chip ok">−'+e0(d)+'</span></div>'+
+    '<span class="bar thin"><i style="width:'+(a/mx*100)+'%;background:var(--blue)"></i></span>'+
+    '<span class="bar thin"><i style="width:'+(b/mx*100)+'%;background:var(--s2)"></i></span></div>';
+}
+function mline(ic,txt){return '<div class="row"><span class="ico">'+ic+'</span><span class="grow">'+txt+'</span></div>';}
+
+var TOUR=[
+ {t:"Votre mois en un coup d'œil",p:"Dès l'ouverture, vous voyez ce qu'il vous reste à dépenser ce mois-ci, et combien cela fait par jour.",
+  m:function(){return '<section class="hero"><div class="h-l">Budget restant ce mois-ci</div><div class="h-v num">'+e0(508)+'</div>'+
+    '<div class="h-s">soit environ <b>'+e0(46)+'</b> par jour pour les 11 jours qui restent.</div>'+
+    '<div class="pace"><div class="pl"><span>Budget utilisé</span><b>68 %</b></div><div class="bar"><i class="ok" style="width:68%"></i></div>'+
+    '<div class="pl"><span>Mois écoulé</span><b>68 %</b></div><div class="bar thin"><i class="time" style="width:68%"></i></div></div>'+
+    '<div class="h-msg">🟢 Vous êtes dans les clous</div></section>';}, ico:'🏠'},
+ {t:'Un budget, ligne par ligne',p:"Vous décidez combien dépenser dans chaque catégorie. Les barres se remplissent toutes seules : 🟢 tout va bien, 🟠 attention, 🔴 dépassé.",
+  m:function(){return '<div class="group">'+
+    mrow('🏠','Logement',950,1250,'ok','Il reste '+e0(300),'🟢 Dans le budget')+
+    mrow('🛒','Courses',390,450,'warn','Il reste '+e0(60),'🟠 Presque atteint')+
+    mrow('🚗','Transport',380,350,'bad',e0(30)+' au-dessus du prévu','🔴 Dépassé')+
+    mrow('🐷','Épargne',400,400,'ok','Mis de côté : '+e0(400),'🎯 Objectif atteint')+'</div>';}, ico:'💰'},
+ {t:'Chaque dépense en 10 secondes',p:"Un montant, un nom, une catégorie : c'est tout. Le budget et l'accueil se mettent à jour instantanément.",hasfab:true,
+  m:function(){return '<div class="day">Aujourd\'hui</div><div class="group">'+mexp('🛒','Courses au supermarché','Courses',71.10)+mexp('🚗',"Plein d'essence",'Transport',58.40)+'</div>'+
+    '<div class="day">Hier</div><div class="group">'+mexp('👕','Vêtements','Vêtements et shopping',89.90)+'</div><span class="fakefab">＋</span>';}, ico:'🧾'},
+ {t:'Comparez, et voyez si vous progressez',p:"Mois contre mois, année contre année : l'appli vous dit en une phrase ce qui a changé, et où.",
+  m:function(){return '<div class="tip sum" style="margin-bottom:10px">📉 En <b>novembre</b>, vous avez dépensé <b>'+e0(189)+'</b> de moins qu\'en octobre (−9&nbsp;%).</div>'+
+    '<div class="group">'+mcmp('🛒','Courses',410,368,410)+mcmp('🎬','Loisirs',180,121,410)+mcmp('🚗','Transport',350,302,410)+mcmp('👕','Vêtements',95,55,410)+'</div>'+
+    '<div class="legend2"><span><i style="background:var(--blue)"></i>Octobre</span><span><i style="background:var(--s2)"></i>Novembre</span></div>';}, ico:'📊'},
+ {t:'Votre richesse, sans jargon',p:"Ce que vous possédez moins ce que vous devez. Et votre argent de sécurité, en nombre de mois que vous pourriez tenir.",
+  m:function(){return '<div class="trio" style="grid-template-columns:1fr"><div><div class="k-l">💎 Ma richesse</div><div class="k-v num" style="font-size:26px">'+e0(144056)+'</div></div></div>'+
+    '<div class="group"><div class="row"><span class="ico">🏦</span><span class="grow"><b>Ce que je possède</b></span><span class="amt num">'+e0(348856)+'</span></div>'+
+    '<div class="row"><span class="ico">💳</span><span class="grow"><b>Ce que je dois</b></span><span class="amt num">−'+e0(204800)+'</span></div></div>'+
+    '<div class="group"><div class="hq"><span>🛟 Argent de sécurité : <b class="num">'+e0(6500)+'</b> = <b>2,7 mois</b> de dépenses</span><span class="bar"><i class="warn" style="width:45%"></i></span>'+
+    '<span class="chip warn">🟠 À renforcer : visez d\'abord 3 mois</span></div></div>';}, ico:'💎'},
+ {t:'Vos chiffres restent chez vous',p:"Pas de compte, pas de serveur. Même la personne qui a créé l'appli ne peut pas voir vos données.",
+  m:function(){return '<div class="group">'+mline('📱','<b>Tout reste sur votre appareil</b><span class="sub">téléphone ou ordinateur</span>')+
+    mline('🚫','<b>Rien n\'est envoyé nulle part</b><span class="sub">pas de compte à créer</span>')+
+    mline('💾','<b>Sauvegarde en un geste</b><span class="sub">un fichier à garder, à restaurer quand vous voulez</span>')+
+    mline('📴','<b>Fonctionne sans internet</b><span class="sub">une fois installée sur l\'écran d\'accueil</span>')+'</div>';}, ico:'🔒'},
+ {t:'Maintenant, place à vos chiffres',p:"Ce que vous venez de voir, ce sont des exemples. Répondez à quelques questions : votre tableau de bord se remplira tout seul avec vos vrais chiffres.",
+  m:function(){
+    if(ui.onb.replay)return '<div class="group">'+mline('✅','<b>Vos propres chiffres sont dans l\'appli</b><span class="sub">enregistrés sur cet appareil</span>')+'</div>';
+    return '<div class="pg" style="font-size:13px;font-weight:700;color:var(--muted)">Étape 1 sur 10</div><div class="bar thin"><i class="info" style="width:10%"></i></div>'+
+      '<div style="margin-top:12px;font-size:19px;font-weight:700">💵 Ce que vous gagnez</div><div class="fakein">Ex : 2 400 €</div>'+
+      '<p class="hint">10 questions · environ 3 minutes · vous pouvez passer ce qui ne vous concerne pas.</p>';}, ico:'✍️'}
+];
+
+function viewTour(){
+  var o=ui.onb,last=TOUR.length-1;
+  var slides=TOUR.map(function(s,i){
+    var t=s.t,p=s.p;
+    if(i===last&&o.replay){t='Votre tableau de bord vous attend';p="Ce que vous avez vu, ce sont des exemples. Vos propres chiffres sont déjà dans l'appli : retournez les consulter quand vous voulez.";}
+    return '<section class="slide" role="group" aria-roledescription="diapositive" aria-label="'+(i+1)+' sur '+TOUR.length+'"><div class="slide-in"><div class="mock'+(s.hasfab?' hasfab':'')+'"><span class="badge">EXEMPLE</span>'+s.m()+'</div>'+
+      '<h1>'+s.ico+' '+t+'</h1><p class="sp-p">'+p+'</p></div></section>';
+  }).join('');
+  var dots=TOUR.map(function(s,i){return '<button class="dot'+(i===o.slide?' on':'')+'" data-act="tourGo" data-i="'+i+'" aria-label="Aller à la diapositive '+(i+1)+'"></button>';}).join('');
+  return '<div class="tour"><div class="onb-top"><span class="cnt">Visite · <span id="tour-count" aria-live="polite">'+(o.slide+1)+' / '+TOUR.length+'</span></span>'+
+    '<button class="skip" data-act="tourEnd">'+(o.replay?'Fermer':'Passer')+'</button></div>'+
+    '<div class="slides" tabindex="0" aria-label="Visite en images : faites glisser pour avancer">'+slides+'</div>'+
+    '<div class="dots">'+dots+'</div>'+
+    '<div class="onb-bot"><button class="btn" id="tour-prev" data-act="tourPrev">‹ Précédent</button><button class="btn primary" id="tour-next" data-act="tourNext">'+tourNextLabel()+'</button></div></div>';
+}
+function tourNextLabel(){
+  var o=ui.onb;
+  return o.slide===TOUR.length-1?(o.replay?'Retour à mon tableau de bord':'Commencer ›'):'Suivant ›';
+}
+function tourChrome(){
+  var o=ui.onb;
+  document.querySelectorAll('.dot').forEach(function(d,k){d.classList.toggle('on',k===o.slide);});
+  var p=$('#tour-prev'),n=$('#tour-next'),c=$('#tour-count');
+  if(p)p.style.visibility=o.slide===0?'hidden':'visible';
+  if(n)n.textContent=tourNextLabel();
+  if(c)c.textContent=(o.slide+1)+' / '+TOUR.length;
+}
+function syncTour(){
+  var sl=$('.slides');if(!sl||!sl.clientWidth)return;
+  var i=Math.max(0,Math.min(TOUR.length-1,Math.round(sl.scrollLeft/sl.clientWidth)));
+  if(i!==ui.onb.slide){ui.onb.slide=i;tourChrome();}
+}
+function tourGo(i){
+  var o=ui.onb,sl=$('.slides');if(!sl)return;
+  i=Math.max(0,Math.min(TOUR.length-1,i));
+  o.slide=i;tourChrome();
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try{sl.scrollTo({left:i*sl.clientWidth,behavior:reduce?'auto':'smooth'});}catch(e){sl.scrollLeft=i*sl.clientWidth;}
+}
+function afterOnb(){
+  var o=ui.onb;
+  if(o.mode==='tour'){
+    var sl=$('.slides');
+    if(sl){sl.scrollLeft=o.slide*sl.clientWidth;sl.addEventListener('scroll',syncTour,{passive:true});}
+    tourChrome();
+  }
+}
+
+function logo(cls){return '<div class="lockup '+cls+'" role="img" aria-label="OSM Finance"><svg class="wm" viewBox="0 0 300.5 127.5" aria-hidden="true"><use href="#osm-wm"/></svg><div class="fin" aria-hidden="true"><span>F</span><span>I</span><span>N</span><span>A</span><span>N</span><span>C</span><span>E</span></div></div>';}
+
+function viewWelcome(){
+  return '<div class="welcome">'+themeBtn('themefab')+logo('big')+'<h1>Bienvenue dans OSM Finance</h1><p class="muted">Votre outil simple pour voir où va votre argent.</p>'+
+    '<ul><li><span>🔒</span><span><b>Vos données restent sur votre appareil.</b><br><span class="muted">Pas de compte, pas de serveur : rien n\'est envoyé nulle part.</span></span></li>'+
+    '<li><span>✋</span><span><b>Pas besoin d\'être expert.</b><br><span class="muted">Des mots simples et des exemples à chaque étape.</span></span></li>'+
+    '<li><span>🎯</span><span><b>Budget, dépenses, épargne, patrimoine.</b><br><span class="muted">Tout au même endroit, avec un bilan pour comparer vos mois et vos années, et un conseil par jour.</span></span></li></ul>'+
+    '<button class="btn primary big cta" data-act="startTour"><span>👀 Découvrir avec des exemples</span><small>7 diapositives · 1 minute · rien n\'est enregistré</small></button>'+
+    '<button class="btn big cta" data-act="startWizard"><span>✍️ Commencer avec mes propres chiffres</span><small>Quelques questions · environ 3 minutes</small></button>'+
+    '<button class="btn link" data-act="importJSON">📂 J\'ai déjà une sauvegarde</button>'+
+    '<input type="file" id="file-in" accept="application/json,.json" hidden></div>';
+}
+function viewIntro(){
+  return '<div class="welcome"><button class="topback" data-act="onbHome">‹ Retour</button><div class="logo soft">✍️</div><h1>À vous de jouer !</h1>'+
+    '<p class="muted">Répondez à quelques questions : votre tableau de bord se remplit tout seul. Comptez environ 3 minutes.</p>'+
+    '<ul><li><span>💵</span><span><b>Ce que vous gagnez</b><br><span class="muted">votre salaire et vos autres revenus</span></span></li>'+
+    '<li><span>🧾</span><span><b>Ce que vous dépensez chaque mois</b><br><span class="muted">logement, courses, transport, loisirs…</span></span></li>'+
+    '<li><span>🐷</span><span><b>Ce que vous mettez de côté</b><br><span class="muted">épargne et placements</span></span></li>'+
+    '<li><span>💎</span><span><b>Ce que vous possédez et ce que vous devez</b><br><span class="muted">pour connaître votre richesse</span></span></li></ul>'+
+    '<div class="help">🔒 Vos réponses restent sur cet appareil. Un chiffre approximatif suffit : tout se corrige ensuite. Ce qui ne vous concerne pas, laissez-le vide.</div>'+
+    '<button class="btn primary big" data-act="wizStart">C\'est parti</button>'+
+    '<button class="btn big" data-act="startTour">👀 Revoir la visite en images</button>'+
+    '<button class="btn link" data-act="startBlank">Passer et partir d\'un budget vide</button></div>';
+}
+
+/* Les questions. f = champs ; g = groupes de champs (deux colonnes). s = nom court (pour les messages d'erreur). */
+var WQ=[
+ {k:'income',ico:'💵',t:'Ce que vous gagnez',p:"Commençons par l'argent qui rentre chaque mois. Prenez ce que vous recevez réellement sur votre compte, après impôts.",
+  f:[{n:'salary',l:'Votre salaire ou revenu principal (par mois)',s:'Salaire',ph:'Ex : 2 400'},
+     {n:'inc2',l:'Autres revenus réguliers : loyers reçus, primes, pension… (par mois)',s:'Autres revenus',ph:'0'}],
+  help:"💡 Pas de chiffre exact ? Une estimation suffit. Vous pourrez la corriger à tout moment."},
+ {k:'housing',ico:'🏠',t:'Votre logement',p:"C'est souvent la plus grosse dépense du mois.",
+  f:[{n:'housing',l:'Loyer ou remboursement de votre crédit immobilier (par mois)',s:'Logement',ph:'Ex : 850'}],
+  help:"💡 Vous pouvez y ajouter l'électricité, le gaz, l'eau et les charges si vous le souhaitez."},
+ {k:'living',ico:'🛒',t:'Votre quotidien',p:"Combien dépensez-vous environ chaque mois ? Laissez vide ce qui ne vous concerne pas.",
+  f:[{n:'courses',l:'Courses (alimentation, produits ménagers)',s:'Courses',ph:'Ex : 400'},
+     {n:'transport',l:'Transport (essence, transports en commun, crédit auto)',s:'Transport',ph:'0'},
+     {n:'loisirs',l:'Sorties et loisirs',s:'Sorties et loisirs',ph:'0'},
+     {n:'sante',l:'Santé (pharmacie, médecin)',s:'Santé',ph:'0'},
+     {n:'abos',l:'Abonnements (téléphone, internet, streaming)',s:'Abonnements',ph:'0'},
+     {n:'shopping',l:'Vêtements et shopping',s:'Vêtements et shopping',ph:'0'}]},
+ {k:'saving',ico:'🐷',t:'Mettre de l\'argent de côté',p:"Payez-vous en premier ! Combien souhaitez-vous mettre de côté chaque mois ?",
+  f:[{n:'epargne',l:'Épargne : argent mis de côté sur un livret (par mois)',s:'Épargne',ph:'Ex : 200'},
+     {n:'placements',l:'Placements : argent investi en bourse, crypto, or… (par mois)',s:'Placements',ph:'0'}],
+  help:"💡 Repère courant : 10 à 20 % de ce que l'on gagne. Mais le bon montant est celui que vous pouvez tenir."},
+ {k:'recap',ico:'🧮',t:'Faisons le point',p:"Voici ce que vous avez prévu pour l'instant. Il reste un dernier poste : les imprévus.",
+  f:[{n:'autre',l:'Imprévus et dépenses diverses (par mois)',s:'Imprévus',ph:'0'}]},
+ {k:'assets',ico:'🏦',t:'Ce que vous possédez',p:"Une photo de ce que vous avez aujourd'hui. Des valeurs approximatives suffisent.",
+  f:[{n:'cash',l:'Argent sur vos comptes courants',s:'Comptes courants',ph:'0'},
+     {n:'savings',l:'Épargne : livrets, comptes d\'épargne',s:'Épargne',ph:'0'},
+     {n:'home',l:'Votre résidence principale (valeur estimée), si vous êtes propriétaire',s:'Résidence principale',ph:'0'},
+     {n:'goods',l:'Voiture et objets de valeur',s:'Voiture et objets',ph:'0'},
+     {n:'aother',l:'Autres choses que vous possédez',s:'Autres',ph:'0'}],
+  help:"💡 Vos placements (bourse, crypto…) viennent juste après : ne les comptez pas ici. Propriétaire avec un crédit en cours ? Indiquez la valeur du bien, sinon votre richesse paraîtra trop basse."},
+ {k:'invest',ico:'📈',t:'Vos placements',p:"De l'argent investi pour qu'il rapporte avec le temps. Pour chaque type : combien vous avez mis, et combien ça vaut aujourd'hui.",
+  g:[{h:'📈 Bourse (actions, ETF)',f:[{n:'inv0_in',l:'J\'ai mis',s:'Bourse : ce que j\'ai mis',ph:'0'},{n:'inv0_now',l:'Ça vaut',s:'Bourse : ce que ça vaut',ph:'0'}]},
+     {h:'🏠 Immobilier locatif',f:[{n:'inv1_in',l:'J\'ai mis',s:'Immobilier : ce que j\'ai mis',ph:'0'},{n:'inv1_now',l:'Ça vaut',s:'Immobilier : ce que ça vaut',ph:'0'}]},
+     {h:'₿ Crypto-monnaies',f:[{n:'inv2_in',l:'J\'ai mis',s:'Crypto : ce que j\'ai mis',ph:'0'},{n:'inv2_now',l:'Ça vaut',s:'Crypto : ce que ça vaut',ph:'0'}]},
+     {h:'🥇 Or et métaux précieux',f:[{n:'inv3_in',l:'J\'ai mis',s:'Or : ce que j\'ai mis',ph:'0'},{n:'inv3_now',l:'Ça vaut',s:'Or : ce que ça vaut',ph:'0'}]}],
+  help:"💡 Aucun placement ? Passez simplement à la suite. Un seul chiffre connu ? Remplissez-le : on l'utilisera pour les deux."},
+ {k:'debts',ico:'💳',t:'Vos crédits',p:"L'argent que vous devez encore rembourser. Si vous n'avez aucun crédit, passez à la suite.",
+  g:[{h:'🏠 Crédit immobilier',f:[{n:'d0_rest',l:'Il reste à rembourser',s:'Crédit immobilier : reste',ph:'0'},{n:'d0_mon',l:'Par mois',s:'Crédit immobilier : par mois',ph:'0'},{n:'d0_left',l:'Il reste à payer pendant',s:'Crédit immobilier : durée restante',ph:'Ex : 18',u:'ans',full:true}]},
+     {h:'🚗 Crédit auto',f:[{n:'d1_rest',l:'Il reste à rembourser',s:'Crédit auto : reste',ph:'0'},{n:'d1_mon',l:'Par mois',s:'Crédit auto : par mois',ph:'0'},{n:'d1_left',l:'Il reste à payer pendant',s:'Crédit auto : durée restante',ph:'Ex : 30',u:'mois',full:true}]},
+     {h:'💳 Autre crédit (consommation, études…)',f:[{n:'d2_rest',l:'Il reste à rembourser',s:'Autre crédit : reste',ph:'0'},{n:'d2_mon',l:'Par mois',s:'Autre crédit : par mois',ph:'0'},{n:'d2_left',l:'Il reste à payer pendant',s:'Autre crédit : durée restante',ph:'Ex : 14',u:'mois',full:true}]}],
+  help:"💡 Si vous avez déjà compté ces remboursements dans votre budget (logement, transport…), c'est normal : ici, on retient simplement ce qu'il reste à rembourser en tout. La durée restante est facultative ; vous pourrez préciser la durée totale et un éventuel différé plus tard, dans Patrimoine › Ma richesse."},
+ {k:'safety',ico:'🛟',t:'Votre argent de sécurité',p:"C'est la réserve qui vous protège en cas de coup dur (panne, perte d'emploi…). Repère courant : 3 à 6 mois de dépenses.",
+  f:[{n:'s_monthly',l:'Vos dépenses pour un mois normal',s:'Dépenses d\'un mois normal',ph:'0'},
+     {n:'s_saved',l:'Argent de côté pour les imprévus, disponible rapidement',s:'Argent de côté',ph:'0'}],
+  help:"💡 Nous avons calculé ces montants d'après vos réponses. Changez-les si besoin."},
+ {k:'goal',ico:'🎯',t:'Un premier projet',p:"Une envie précise motive plus qu'une envie vague : « 2 500 € pour juillet » vaut mieux que « mettre de côté ». Facultatif.",
+  f:[{n:'g_name',l:'Votre projet',s:'Projet',ph:'Ex : Vacances d\'été',t:'txt'},
+     {n:'g_target',l:'Combien voulez-vous atteindre ?',s:'Montant du projet',ph:'Ex : 2 500'},
+     {n:'g_saved',l:'Combien avez-vous déjà mis de côté pour ce projet ?',s:'Déjà mis de côté',ph:'0'},
+     {n:'g_date',l:'Pour quand ?',s:'Date',t:'date'}]}
+];
+var WN=WQ.length;
+function wizFields(q){
+  var out=[];
+  (q.f||[]).forEach(function(f){out.push(f);});
+  (q.g||[]).forEach(function(g){g.f.forEach(function(f){out.push(f);});});
+  return out;
+}
+var DRAFT_KEYS=(function(){var k=['autre_t','s_monthly_t','s_saved_t'];WQ.forEach(function(q){wizFields(q).forEach(function(f){k.push(f.n);});});return k;})();
+
+function wn(a,k){var n=parseNum(a[k]);return isNaN(n)||n<0?0:n;}
+function wizIncome(a){return wn(a,'salary')+wn(a,'inc2');}
+var LIVING_KEYS=['housing','courses','transport','loisirs','sante','abos','shopping'];
+function wizLiving(a){return LIVING_KEYS.reduce(function(s,k){return s+wn(a,k);},0);}
+function wizPlanned(a,withAutre){return wizLiving(a)+wn(a,'epargne')+wn(a,'placements')+(withAutre?wn(a,'autre'):0);}
+function wizLive(a){
+  var inc=wizIncome(a),d=inc-wizPlanned(a,true);
+  if(inc<=0)return ['info',"Vous n'avez pas indiqué ce que vous gagnez. Ce n'est pas grave, mais le budget n'aura pas de repère (vous pouvez revenir en arrière)."];
+  if(Math.abs(d)<0.5)return ['ok','✅ Parfait : chaque euro a une place.'];
+  if(d>0)return ['info','👉 Il reste '+e0(d)+' non réparti. Ce n\'est pas grave : vous pourrez l\'affecter plus tard.'];
+  return ['warn','⚠️ Vous prévoyez de dépenser '+e0(-d)+' de plus que vous ne gagnez. Revenez en arrière pour ajuster, ou continuez ainsi.'];
+}
+function wizDefaults(q){
+  var a=ui.onb.a;
+  if(q.k==='recap'&&!a.autre_t){var r=wizIncome(a)-wizPlanned(a,false);a.autre=r>0?num(r):'';}
+  if(q.k==='safety'){
+    if(!a.s_monthly_t){var m=wizLiving(a);a.s_monthly=m>0?num(m):'';}
+    if(!a.s_saved_t){var sv=wn(a,'savings');a.s_saved=sv>0?num(sv):'';}
+  }
+  if(q.k==='goal'&&a.g_date===undefined)a.g_date=addMonthsISO(12);
+}
+function fieldHTML(f,a){
+  var v=a[f.n]==null?'':a[f.n];
+  if(f.t==='txt')return '<label>'+esc(f.l)+'<input name="'+f.n+'" type="text" maxlength="60" placeholder="'+esc(f.ph||'')+'" value="'+esc(v)+'" autocomplete="off"></label>';
+  if(f.t==='date')return '<label>'+esc(f.l)+'<input name="'+f.n+'" type="date" value="'+esc(v)+'"></label>';
+  return '<label'+(f.full?' style="grid-column:1/-1"':'')+'>'+esc(f.l)+'<span class="inw'+(f.u?' u':'')+'"><input name="'+f.n+'" type="text" inputmode="decimal" placeholder="'+esc(f.ph||'0')+'" value="'+esc(v)+'" autocomplete="off"><i>'+esc(f.u||'€')+'</i></span></label>';
+}
+function wizHead(i,label){
+  return '<div class="wiz-top"><button type="button" class="back" data-act="wizBack">‹ Retour</button><div class="pg">'+label+'</div>'+
+    (i<WN?'<button type="button" class="back r" data-act="wizSkip">Passer</button>':'<span></span>')+'</div>'+
+    '<div class="bar thin" role="progressbar" aria-valuemin="0" aria-valuemax="'+WN+'" aria-valuenow="'+Math.min(i+1,WN)+'"><i class="info" style="width:'+Math.min(100,(i+1)/WN*100)+'%"></i></div>';
+}
+function viewWizard(){
+  var o=ui.onb,a=o.a,i=o.step;
+  if(i>=WN)return viewWizDone();
+  var q=WQ[i];
+  wizDefaults(q);
+  var body='';
+  if(q.k==='recap'){
+    var inc=wizIncome(a),lv=wizLive(a);
+    body+='<div class="recap"><div><span>Vous gagnez</span><b class="num">'+e0(inc)+'</b></div><div><span>Déjà réparti dans votre budget</span><b class="num">'+e0(wizPlanned(a,false))+'</b></div></div>';
+    body+=fieldHTML(q.f[0],a)+'<div class="live '+lv[0]+'" id="wiz-live" aria-live="polite">'+esc(lv[1])+'</div>'+
+      '<div class="help">💡 Nous avons placé ici ce qu\'il vous reste, pour que chaque euro ait une place. Changez le montant si vous préférez.</div>';
+  }else{
+    body+=(q.f||[]).map(function(f){return fieldHTML(f,a);}).join('');
+    body+=(q.g||[]).map(function(g){return '<div class="wgrp"><b>'+g.h+'</b><div class="two">'+g.f.map(function(f){return fieldHTML(f,a);}).join('')+'</div></div>';}).join('');
+    if(q.help)body+='<div class="help">'+q.help+'</div>';
+  }
+  return '<div class="wiz">'+wizHead(i,'Étape '+(i+1)+' sur '+WN)+
+    '<form id="wiz-form" novalidate autocomplete="off"><div class="wiz-body"><div class="q-ico" aria-hidden="true">'+q.ico+'</div><h1>'+q.t+'</h1><p class="q-p">'+q.p+'</p>'+body+'</div>'+
+    '<div class="wiz-bot"><button class="btn primary big" type="submit">'+(i===WN-1?'Voir le résumé ›':'Suivant ›')+'</button></div></form></div>';
+}
+
+/* Transforme les réponses en données complètes (sans rien enregistrer). */
+function buildFromAnswers(a){
+  var s=blankState(),m=curMonth();
+  var inc=[];
+  if(wn(a,'salary')>0)inc.push({id:uid(),label:'Salaire (après impôts)',amount:wn(a,'salary')});
+  if(wn(a,'inc2')>0)inc.push({id:uid(),label:'Autres revenus (loyers reçus, primes…)',amount:wn(a,'inc2')});
+  var map={logement:'housing',courses:'courses',transport:'transport',loisirs:'loisirs',sante:'sante',abos:'abos',shopping:'shopping',epargne:'epargne',placements:'placements',autre:'autre'};
+  var pl={};Object.keys(map).forEach(function(cid){pl[cid]=wn(a,map[cid]);});
+  s.plans[m]={income:inc,planned:pl};
+  s.assets={cash:wn(a,'cash'),savings:wn(a,'savings'),home:wn(a,'home'),goods:wn(a,'goods'),other:wn(a,'aother')};
+  var names=['Bourse (actions, ETF)','Immobilier locatif','Crypto-monnaies','Or et métaux précieux'];
+  for(var t=0;t<4;t++){
+    var put=wn(a,'inv'+t+'_in'),now=wn(a,'inv'+t+'_now');
+    if(put<=0&&now<=0)continue;
+    if(put<=0)put=now;if(now<=0)now=put;
+    s.investments.push({id:uid(),name:names[t],type:t,invested:put,value:now});
+  }
+  var dn=['Crédit immobilier','Crédit auto','Autre crédit'];
+  for(var d=0;d<3;d++){
+    var rest=wn(a,'d'+d+'_rest'),mon=wn(a,'d'+d+'_mon');
+    if(rest>0||mon>0){
+      var nd={id:uid(),name:dn[d],type:['immo','auto','autre'][d],remaining:rest,monthly:mon};
+      var lm=Math.round(wn(a,'d'+d+'_left')*(d===0?12:1));
+      if(lm>=1&&lm<=600&&mon>0){nd.termM=lm;nd.start=m;nd.defer={kind:'none',months:0,pay:0};nd.fromNow=true;}
+      s.debts.push(nd);
+    }
+  }
+  s.safety={monthly:wn(a,'s_monthly'),saved:wn(a,'s_saved')};
+  var gname=String(a.g_name||'').trim().slice(0,60),gt=wn(a,'g_target');
+  if(gname&&gt>0){
+    var gd=/^\d{4}-\d{2}-\d{2}$/.test(a.g_date||'')?a.g_date:addMonthsISO(12);
+    s.goals.push({id:uid(),name:gname,target:gt,saved:wn(a,'g_saved'),date:gd});
+  }
+  return s;
+}
+function viewWizDone(){
+  var a=ui.onb.a,s=buildFromAnswers(a),m=curMonth(),p=s.plans[m];
+  var inc=sum(p.income,function(x){return x.amount;}),pl=0,put=0;
+  Object.keys(p.planned).forEach(function(k){pl+=p.planned[k];});put=(p.planned.epargne||0)+(p.planned.placements||0);
+  var as=s.assets,invV=sum(s.investments,function(v){return v.value;});
+  var poss=as.cash+as.savings+as.home+as.goods+as.other+invV,owed=sum(s.debts,function(x){return x.remaining;}),dmon=sum(s.debts,function(x){return x.monthly;});
+  var rows='';
+  var row=function(ic,t,sub,amt){return '<div class="row"><span class="ico">'+ic+'</span><span class="grow"><b>'+t+'</b>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</span><span class="amt num">'+amt+'</span></div>';};
+  if(inc>0)rows+=row('💵','Ce que vous gagnez','par mois',e0(inc));
+  if(pl>0)rows+=row('🧾','Votre budget','par mois'+(put>0?', dont '+e0(put)+' mis de côté':''),e0(pl));
+  if(poss>0||owed>0)rows+=row('💎','Votre richesse','vous possédez '+e0(poss)+(owed>0?', vous devez '+e0(owed):''),e0(poss-owed));
+  if(s.investments.length)rows+=row('📈','Vos placements',s.investments.length+' ligne'+(s.investments.length>1?'s':''),e0(invV));
+  if(s.debts.length)rows+=row('💳','Vos crédits',s.debts.length+' crédit'+(s.debts.length>1?'s':'')+(dmon>0?' · '+e0(dmon)+' par mois':''),e0(owed));
+  if(s.safety.monthly>0)rows+=row('🛟','Argent de sécurité','de quoi tenir '+num(Math.round(s.safety.saved/s.safety.monthly*10)/10)+' mois',e0(s.safety.saved));
+  if(s.goals.length)rows+=row('🎯','Votre projet',esc(s.goals[0].name),e0(s.goals[0].target));
+  var warn=(owed>0&&owed>poss)?'<div class="live warn" style="margin:0 0 12px">⚠️ Vos crédits dépassent ce que vous avez indiqué posséder. Avez-vous pensé à la valeur de votre logement ou de votre voiture ? Vous pouvez revenir en arrière (‹ Retour) pour l\'ajouter.</div>':'';
+  var content=rows?'<div class="group">'+rows+'</div>':'<div class="group"><div class="empty"><b>Vous n\'avez rien renseigné</b>Pas de souci : l\'appli démarrera vide et vous pourrez tout ajouter plus tard.</div></div>';
+  return '<div class="wiz">'+wizHead(WN,'Dernière étape')+
+    '<div class="wiz-body"><div class="q-ico" aria-hidden="true">🎉</div><h1>Tout est prêt !</h1><p class="q-p">Voici ce que nous allons remplir pour vous. Tout restera modifiable ensuite.</p><div style="margin-top:14px">'+warn+content+'</div></div>'+
+    '<div class="wiz-bot"><button class="btn primary big" data-act="wizFinish">✅ Créer mon tableau de bord</button></div></div>';
+}
+
+/* Brouillon du questionnaire : conservé sur l'appareil tant qu'il n'est pas terminé. */
+var DKEY='patrimo.draft';
+function draftSave(){if(S)return;try{localStorage.setItem(DKEY,JSON.stringify({step:ui.onb.step,a:ui.onb.a}));}catch(e){}}
+function clearDraft(){try{localStorage.removeItem(DKEY);}catch(e){}}
+function draftLoad(){
+  try{
+    var raw=localStorage.getItem(DKEY);if(!raw)return false;
+    var d=JSON.parse(raw);if(!d||typeof d!=='object')return false;
+    var a={},any=false;
+    if(d.a&&typeof d.a==='object')DRAFT_KEYS.forEach(function(k){if(typeof d.a[k]==='string'&&d.a[k]!==''){a[k]=d.a[k].slice(0,60);any=true;}});
+    var st=Math.round(Number(d.step));if(!isFinite(st))st=0;st=Math.max(0,Math.min(WN,st));
+    if(!any&&st===0)return false;
+    ui.onb={mode:'wizard',slide:0,step:st,a:a,replay:false};
+    return true;
+  }catch(e){return false;}
+}
+/* Lit le formulaire de l'étape. Renvoie false (et affiche un message) si un nombre est invalide. */
+function wizRead(validate){
+  var o=ui.onb,q=WQ[o.step],form=$('#wiz-form');
+  if(!form||!q)return true;
+  var bad=null,msg='';
+  wizFields(q).forEach(function(f){
+    var el=form.elements[f.n];if(!el)return;
+    var v=String(el.value).trim();
+    o.a[f.n]=v;
+    if(!validate||bad||v==='')return;
+    if(f.t==='txt')return;
+    if(f.t==='date'){if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){bad=f;msg='Choisissez une date valide';}return;}
+    var n=parseNum(v);if(isNaN(n)||n<0){bad=f;msg='Écrivez un nombre positif pour « '+(f.s||f.l)+' »';}
+  });
+  if(!bad&&validate&&q.k==='goal'){
+    var nm=(o.a.g_name||'').trim(),tg=o.a.g_target||'';
+    if(nm&&!(wn(o.a,'g_target')>0)){bad=q.f[1];msg='Indiquez le montant à atteindre pour « '+nm+' »';}
+    else if(!nm&&wn(o.a,'g_target')>0){bad=q.f[0];msg='Donnez un nom à votre projet';}
+  }
+  if(bad){toast(msg);var el2=form.elements[bad.n];if(el2)el2.focus();return false;}
+  draftSave();
+  return true;
+}
+function wizGo(step){
+  ui.onb.step=step;draftSave();render();window.scrollTo(0,0);
+}
+function viewOnboarding(){
+  var m=ui.onb.mode;
+  if(m==='tour')return viewTour();
+  if(m==='intro')return viewIntro();
+  if(m==='wizard')return viewWizard();
+  return viewWelcome();
+}
+
+/* ───────────── Navigation et affichage ───────────── */
+var NAV=[['home','🏠','Accueil','#/'],['budget','💰','Budget','#/budget'],['depenses','🧾','Dépenses','#/depenses'],['bilan','📊','Bilan','#/bilan'],['epargne','🎯','Épargne','#/epargne'],['patrimoine','💎','Patrimoine','#/patrimoine']];
+var ROUTES=['budget','depenses','bilan','epargne','patrimoine','astuces','reglages'];
+function route(){var h=location.hash.replace(/^#\/?/,'');return ROUTES.indexOf(h)>=0?h:'home';}
+function render(){
+  var app=$('#app');
+  if(!S||ui.onb.replay){app.innerHTML=viewOnboarding();document.title='OSM Finance — Bienvenue';afterOnb();return;}
+  var r=route(),body;
+  switch(r){
+    case 'budget':body=viewBudget();break;case 'depenses':body=viewDepenses();break;case 'bilan':body=viewBilan();break;case 'epargne':body=viewEpargne();break;
+    case 'patrimoine':body=viewPatrimoine();break;case 'astuces':body=viewAstuces();break;case 'reglages':body=viewReglages();break;
+    default:body=viewHome();
+  }
+  var fab=(r==='home'||r==='budget'||r==='depenses')?'<button class="fab" data-act="addExpense" aria-label="Ajouter une dépense">＋</button>':'';
+  app.innerHTML='<div class="shell"><header class="top"><a class="brand" href="#/" aria-label="OSM Finance, retour à l\'accueil">'+logo('brandlogo')+'</a><div class="sp"></div>'+
+    themeBtn('ibtn')+'<a class="ibtn'+(r==='astuces'?' on':'')+'" href="#/astuces" aria-label="Astuces">💡</a><a class="ibtn'+(r==='reglages'?' on':'')+'" href="#/reglages" aria-label="Réglages et aide">⚙️</a></header>'+
+    '<main class="main">'+body+'</main>'+fab+'</div>'+
+    '<nav class="nav" aria-label="Navigation principale">'+NAV.map(function(n){return '<a href="'+n[3]+'" class="'+(r===n[0]?'on':'')+'"'+(r===n[0]?' aria-current="page"':'')+'><span>'+n[1]+'</span>'+n[2]+'</a>';}).join('')+'</nav>';
+  document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,r==='astuces'?'Astuces':r==='reglages'?'Réglages':'Accueil'])[2];
+  if(r==='reglages')snapStatus();
+}
+
+/* ───────────── Formulaires (feuilles) ───────────── */
+function openSheet(title,html,onSubmit){
+  var root=$('#sheet-root');
+  root.innerHTML='<div class="overlay" data-act="closeSheet"><form class="sheet" id="sheet-form" autocomplete="off" novalidate role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="sheet-h"><h2>'+esc(title)+'</h2><button type="button" class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>'+html+'</form></div>';
+  var form=$('#sheet-form');
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var data={};new FormData(form).forEach(function(v,k){data[k]=v;});
+    var sub=ev.submitter||null;
+    if(onSubmit(data,sub)!==false){closeSheet();if(sub&&sub.dataset&&sub.dataset.again)setTimeout(function(){expenseSheet();},0);}
+  });
+  setTimeout(function(){var f=form.querySelector('[autofocus]');if(f)f.focus();},60);
+}
+function closeSheet(){$('#sheet-root').innerHTML='';}
+function delBtn(kind,id){return id?'<button type="button" class="btn danger" data-act="delItem" data-kind="'+kind+'" data-id="'+esc(id)+'">Supprimer</button>':'';}
+function needNum(v,label){var n=parseNum(v);if(isNaN(n)||n<0){toast('Écrivez un nombre positif pour « '+label+' »');return null;}return n;}
+function optNum(v){var n=parseNum(v);return isNaN(n)||n<0?0:n;}
+function done(msg){save();render();toast(msg);}
+
+function expenseSheet(id){
+  var e=id?S.expenses.filter(function(x){return x.id===id;})[0]:null;
+  var sel=e?e.catId:(ui.lastCat&&S.categories.some(function(c){return c.id===ui.lastCat;})?ui.lastCat:S.categories[0].id);
+  openSheet(e?'Modifier la dépense':'Nouvelle dépense',
+    '<label>Montant (€)<input name="amount" inputmode="decimal" placeholder="0,00" value="'+(e?esc(num(e.amount)):'')+'" autofocus></label>'+
+    '<label>Quoi ? (ce que vous avez acheté)<input name="label" placeholder="Ex : courses au supermarché" value="'+(e?esc(e.label):'')+'"></label>'+
+    '<label>Catégorie<select name="catId">'+S.categories.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.icon)+' '+esc(c.name)+'</option>';}).join('')+'</select></label>'+
+    '<label>Date<input type="date" name="date" value="'+(e?e.date:todayISO())+'"></label>'+
+    (e?'':'<p class="hint">📷 Scanner un ticket de caisse : bientôt disponible.</p>')+
+    '<div class="btns">'+delBtn('expense',e&&e.id)+(e?'':'<button class="btn" type="submit" data-again="1">Enregistrer et en ajouter une autre</button>')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var a=parseNum(d.amount);if(isNaN(a)||a<=0){toast('Écrivez un montant supérieur à 0');return false;}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)){toast('Choisissez une date');return false;}
+      var cat=S.categories.filter(function(c){return c.id===d.catId;})[0]||S.categories[0];
+      ui.lastCat=cat.id;
+      var label=(d.label||'').trim()||cat.name;
+      if(e){e.amount=a;e.label=label;e.catId=cat.id;e.date=d.date;}
+      else S.expenses.push({id:uid(),date:d.date,label:label,catId:cat.id,amount:a});
+      var note=d.date.slice(0,7)!==ui.month?' (ajoutée à '+monthLabel(d.date.slice(0,7)).toLowerCase()+')':'';
+      done('Dépense enregistrée ✅'+note);
+    });
+}
+function incomeSheet(id){
+  var m=ui.month;
+  var i=id?planFor(m).income.filter(function(x){return x.id===id;})[0]:null;
+  openSheet(i?'Modifier le revenu':'Nouveau revenu',
+    '<label>D\'où vient l\'argent ?<input name="label" placeholder="Ex : Salaire (après impôts)" value="'+(i?esc(i.label):'')+'" autofocus></label>'+
+    '<label>Montant par mois (€)<input name="amount" inputmode="decimal" placeholder="0" value="'+(i?esc(num(i.amount)):'')+'"></label>'+
+    '<p class="hint">🗓️ Ce changement vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>'+
+    '<div class="btns">'+delBtn('income',i&&i.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var a=needNum(d.amount,'Montant');if(a===null)return false;
+      var label=(d.label||'').trim()||'Revenu';
+      editPlan(m,function(p){
+        var t=id?p.income.filter(function(x){return x.id===id;})[0]:null;
+        if(t){t.label=label;t.amount=a;}else p.income.push({id:uid(),label:label,amount:a});
+      });
+      done('Revenu enregistré ✅');
+    });
+}
+function catSheet(id){
+  var m=ui.month;
+  var c=id?S.categories.filter(function(x){return x.id===id;})[0]:null;
+  var cur=c?(planFor(m).planned[c.id]||0):0;
+  openSheet(c?'Modifier la catégorie':'Nouvelle catégorie',
+    '<label>Nom<input name="name" placeholder="Ex : Cadeaux" value="'+(c?esc(c.name):'')+'" autofocus></label>'+
+    '<label>Icône (un emoji)<input name="icon" maxlength="4" placeholder="🏷️" value="'+(c?esc(c.icon):'🏷️')+'"></label>'+
+    '<label>Montant prévu par mois (€)<input name="planned" inputmode="decimal" placeholder="0" value="'+(c?esc(num(cur)):'')+'"></label>'+
+    '<p class="hint">🗓️ Le montant prévu vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>'+
+    '<label class="check"><input type="checkbox" name="save" value="1"'+(c&&c.save?' checked':'')+'> C\'est de l\'argent mis de côté (épargne ou placement)</label>'+
+    '<p class="hint">Si vous renommez une catégorie, vos anciennes dépenses suivent automatiquement.'+(c&&c.id==='autre'?' La catégorie « Autre » ne peut pas être supprimée : elle reçoit les dépenses sans catégorie.':'')+'</p>'+
+    '<div class="btns">'+(c&&c.id!=='autre'?delBtn('cat',c.id):'')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var name=(d.name||'').trim();if(!name){toast('Donnez un nom à la catégorie');return false;}
+      var p=optNum(d.planned),icon=(d.icon||'').trim()||'🏷️';
+      var cid;
+      if(c){c.name=name;c.icon=icon;c.save=!!d.save;cid=c.id;}
+      else{cid=uid();S.categories.splice(Math.max(0,S.categories.length-1),0,{id:cid,icon:icon,name:name,save:!!d.save});}
+      editPlan(m,function(pl){pl.planned[cid]=p;});
+      done('Catégorie enregistrée ✅');
+    });
+}
+function goalSheet(id){
+  var g=id?S.goals.filter(function(x){return x.id===id;})[0]:null;
+  openSheet(g?'Modifier le projet':'Nouveau projet',
+    '<label>Mon projet<input name="name" placeholder="Ex : Vacances d\'été" value="'+(g?esc(g.name):'')+'" autofocus></label>'+
+    '<label>Je veux atteindre (€)<input name="target" inputmode="decimal" value="'+(g?esc(num(g.target)):'')+'"></label>'+
+    '<label>J\'ai déjà (€)<input name="saved" inputmode="decimal" placeholder="0" value="'+(g?esc(num(g.saved)):'')+'"></label>'+
+    '<label>Pour le<input type="date" name="date" value="'+(g?g.date:addMonthsISO(6))+'"></label>'+
+    '<div class="btns">'+delBtn('goal',g&&g.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var name=(d.name||'').trim();if(!name){toast('Donnez un nom au projet');return false;}
+      var t=needNum(d.target,'Je veux atteindre');if(t===null)return false;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)){toast('Choisissez une date');return false;}
+      var s=optNum(d.saved);
+      if(g){g.name=name;g.target=t;g.saved=s;g.date=d.date;}else S.goals.push({id:uid(),name:name,target:t,saved:s,date:d.date});
+      done('Projet enregistré ✅');
+    });
+}
+function invSheet(id){
+  var v=id?S.investments.filter(function(x){return x.id===id;})[0]:null;
+  openSheet(v?'Modifier le placement':'Nouveau placement',
+    '<label>Nom du placement<input name="name" placeholder="Ex : ETF Monde" value="'+(v?esc(v.name):'')+'" autofocus></label>'+
+    '<label>Type<select name="type">'+TYPES.map(function(t,i){return '<option value="'+i+'"'+(v&&v.type===i?' selected':'')+'>'+TYPE_ICONS[i]+' '+esc(t)+'</option>';}).join('')+'</select></label>'+
+    '<label>Ce que j\'ai mis (€)<input name="invested" inputmode="decimal" value="'+(v?esc(num(v.invested)):'')+'"></label>'+
+    '<label>Ce que ça vaut aujourd\'hui (€)<input name="value" inputmode="decimal" value="'+(v?esc(num(v.value)):'')+'"></label>'+
+    '<div class="btns">'+delBtn('inv',v&&v.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var name=(d.name||'').trim();if(!name){toast('Donnez un nom au placement');return false;}
+      var a=needNum(d.invested,'Ce que j\'ai mis');if(a===null)return false;
+      var b=needNum(d.value,'Ce que ça vaut aujourd\'hui');if(b===null)return false;
+      var t=parseInt(d.type,10);if(!(t>=0&&t<TYPES.length))t=4;
+      if(v){v.name=name;v.type=t;v.invested=a;v.value=b;}else S.investments.push({id:uid(),name:name,type:t,invested:a,value:b});
+      done('Placement enregistré ✅');
+    });
+}
+/* ───────────── Formulaire « crédit » : s'adapte au type (immobilier, auto, consommation…) ───────────── */
+function unitOpts(sel){return '<option value="y"'+(sel==='y'?' selected':'')+'>ans</option><option value="m"'+(sel==='m'?' selected':'')+'>mois</option>';}
+function splitMonths(m){return (m>=12&&m%12===0)?[m/12,'y']:[m,'m'];}
+function monthOpts(sel){return '<option value="">Mois</option>'+MONTHS.map(function(n,i){return '<option value="'+(i+1)+'"'+(sel===i+1?' selected':'')+'>'+n+'</option>';}).join('');}
+function yearOpts(sel,cy){var lo=Math.min(cy-45,sel||cy),h='<option value="">Année</option>';for(var y=cy;y>=lo;y--)h+='<option value="'+y+'"'+(sel===y?' selected':'')+'>'+y+'</option>';return h;}
+function unitMul(u){return u==='y'?12:1;}
+/* Lit le formulaire (ou les réponses) et rend {debt} ou {err}. Sert à l'aperçu en direct comme à l'enregistrement. */
+function parseDebtForm(d){
+  var cm=curMonth(),type=DEBT_TYPES.some(function(x){return x[0]===d.type;})?d.type:'autre';
+  var name=String(d.name||'').trim().slice(0,120)||debtTypeOf(type)[2];
+  var rem=parseNum(d.remaining);
+  if(isNaN(rem)||rem<0)return {err:'Écrivez un nombre positif pour « Il reste à rembourser »',miss:true};
+  var mon=optNum(d.monthly),debt={name:name,type:type,remaining:rem,monthly:mon};
+  var tn=String(d.termN||'').trim(),ln=String(d.leftN||'').trim();
+  if(tn===''&&ln==='')return {debt:debt};
+  if(mon<=0)return {err:'Indiquez ce que vous remboursez par mois',miss:true};
+  var termM,leftM=0,l;
+  if(ln!==''){
+    l=parseNum(ln);
+    if(isNaN(l)||l<=0)return {err:'Écrivez une durée positive pour « Temps restant »'};
+    leftM=Math.round(l*unitMul(d.leftU));
+    if(leftM<1||leftM>600)return {err:'Le temps restant doit être compris entre 1 mois et 50 ans'};
+  }
+  if(tn===''){
+    debt.termM=leftM;debt.start=cm;debt.defer={kind:'none',months:0,pay:0};debt.fromNow=true;
+    return {debt:debt};
+  }
+  var t=parseNum(tn);
+  if(isNaN(t)||t<=0)return {err:'Écrivez une durée positive pour « Durée totale »'};
+  termM=Math.round(t*unitMul(d.termU));
+  if(termM<1||termM>600)return {err:'La durée totale doit être comprise entre 1 mois et 50 ans'};
+  var start;
+  if(d.pos==='start'){
+    var sm=parseInt(d.sm,10),sy=parseInt(d.sy,10);
+    if(!sm||!sy)return {err:'Choisissez le mois et l\'année du premier remboursement',miss:true};
+    start=sy+'-'+pad(sm);
+    if(start>cm)return {err:'Le premier remboursement ne peut pas être dans le futur. Si le crédit démarre bientôt, choisissez « Il me reste… » et indiquez la durée totale.'};
+  }else{
+    if(ln==='')return {err:'Indiquez combien de temps il vous reste à rembourser',miss:true};
+    if(leftM>termM)return {err:'Le temps restant ne peut pas dépasser la durée totale'};
+    start=shiftMonth(cm,-(termM-leftM));
+  }
+  var df={kind:'none',months:0,pay:0};
+  if(DEFER_OK[type]&&d.defOn==='1'){
+    var dn=parseNum(d.defN);
+    if(isNaN(dn)||dn<=0)return {err:'Indiquez la durée du différé',miss:true};
+    var dm=Math.round(dn*unitMul(d.defU));
+    if(dm>=termM)return {err:'Le différé doit être plus court que la durée totale du crédit'};
+    var kind=d.defKind==='total'?'total':'partial',pay=0;
+    if(kind==='partial'){
+      pay=parseNum(d.defPay);
+      if(isNaN(pay)||pay<0)return {err:'Indiquez ce que vous payez par mois pendant le différé',miss:true};
+    }
+    df={kind:kind,months:dm,pay:pay};
+  }
+  debt.termM=termM;debt.start=start;debt.defer=df;
+  return {debt:debt};
+}
+function debtLive(debt){
+  var i=debtInfo(debt,curMonth()),L=[],cls='info';
+  if(i.done)return ['info','Ce crédit est terminé : plus aucune mensualité à prévoir.'];
+  L.push('Il reste '+fmtDur(i.remainingM)+' à rembourser, jusqu\'en '+monthLabel(i.endMonth).toLowerCase()+'.');
+  if(i.def>0){
+    L.push(i.inDefer?'Différé en cours : encore '+fmtDur(i.monthsToFull)+', puis '+e0(debt.monthly)+' par mois dès '+monthLabel(i.fullMonth).toLowerCase()+'.':'Le différé est terminé : vous payez déjà la mensualité complète.');
+  }
+  var tl=Math.round(i.totalLeft);
+  if(tl<debt.remaining*0.97){
+    cls='warn';L.push('Attention : à ce rythme, vous rembourseriez '+e0(tl)+' alors qu\'il reste '+e0(debt.remaining)+' à rembourser. Vérifiez la durée ou la mensualité.');
+  }else L.push('Total encore à payer : environ '+e0(tl)+(tl>debt.remaining+1?' (dont environ '+e0(tl-debt.remaining)+' d\'intérêts et de frais)':'')+'.');
+  return [cls,L.join('\n')];
+}
+function dformData(form){var d={};new FormData(form).forEach(function(v,k){d[k]=v;});return d;}
+function syncDebtForm(form,tg){
+  var g=function(n){return form.elements.namedItem(n);};
+  var type=g('type').value,uDef=(type==='immo'||type==='etudiant')?'y':'m',dOK=DEFER_OK[type]===true;
+  if(tg&&tg.name==='type'&&form.dataset.isnew==='1'&&g('termN').value.trim()===''&&g('leftN').value.trim()===''){
+    g('termU').value=uDef;g('leftU').value=uDef;g('pos').value=uDef==='y'?'start':'left';
+  }
+  g('name').placeholder='Ex : '+debtTypeOf(type)[2];
+  var hasT=g('termN').value.trim()!=='',pos=g('pos').value,defOn=g('defOn').value==='1'&&dOK&&hasT,kind=g('defKind').value;
+  var show=function(w,on){
+    var el=form.querySelector('[data-w="'+w+'"]');if(!el)return;
+    el.hidden=!on;
+    el.querySelectorAll('input,select').forEach(function(f){f.disabled=!on;});
+  };
+  show('posseg',hasT);show('left',!hasT||pos==='left');show('leftHint',!hasT);show('start',hasT&&pos==='start');
+  show('defer',dOK&&hasT);show('defOn',defOn);show('defPay',defOn&&kind==='partial');
+  form.querySelectorAll('[data-act=debtPos]').forEach(function(b){var on=b.dataset.v===pos;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  form.querySelectorAll('[data-act=debtDef]').forEach(function(b){var on=b.dataset.v===g('defOn').value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  var ml=form.querySelector('[data-l=monthly]');
+  if(ml)ml.textContent=defOn?'Ma mensualité complète, une fois le différé terminé (€)':'Je rembourse par mois (€)';
+  g('termN').placeholder=g('termU').value==='y'?'Ex : 20':'Ex : 48';
+  g('leftN').placeholder=g('leftU').value==='y'?'Ex : 12':'Ex : 14';
+  g('defN').placeholder='Ex : 12';
+  var live=form.querySelector('#debt-live'),r=parseDebtForm(dformData(form));
+  if(r.debt&&r.debt.termM){var lv=debtLive(r.debt);live.className='live '+lv[0];live.textContent=lv[1];live.hidden=false;}
+  else if(r.err&&!r.miss){live.className='live warn';live.textContent=r.err;live.hidden=false;}
+  else live.hidden=true;
+}
+function debtSheet(id){
+  var x=id?S.debts.filter(function(y){return y.id===id;})[0]:null,cm=curMonth(),cy=+cm.slice(0,4);
+  var t0=x?x.type:'immo',uDef=(t0==='immo'||t0==='etudiant')?'y':'m';
+  var info=x?debtInfo(x,cm):null,full=!!(x&&info.known&&!x.fromNow);
+  var tm=full?splitMonths(x.termM):['',uDef],lm=(info&&info.known&&info.remainingM>0)?splitMonths(info.remainingM):['',uDef];
+  var sM=full?+x.start.slice(5):0,sY=full?+x.start.slice(0,4):0;
+  var df=full?x.defer:{kind:'none',months:0,pay:0},dm=df.months?splitMonths(df.months):['','m'];
+  var defOn=df.kind!=='none'?'1':'0',pos=uDef==='y'?'start':'left';
+  var tyOpts=DEBT_TYPES.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===t0?' selected':'')+'>'+t[1]+' '+t[2]+'</option>';}).join('');
+  var html=
+    '<label>Quoi ?<input name="name" placeholder="Ex : '+esc(debtTypeOf(t0)[2])+'" value="'+(x?esc(x.name):'')+'" autofocus></label>'+
+    '<label>Type de crédit<select name="type">'+tyOpts+'</select></label>'+
+    '<label>Il reste à rembourser (€)<input name="remaining" inputmode="decimal" value="'+(x?esc(num(x.remaining)):'')+'"></label>'+
+    '<label><span data-l="monthly">Je rembourse par mois (€)</span><input name="monthly" inputmode="decimal" placeholder="0" value="'+(x?esc(num(x.monthly)):'')+'"></label>'+
+    '<label>Durée totale du crédit<span class="dur"><input name="termN" inputmode="decimal" value="'+esc(tm[0])+'"><select name="termU" aria-label="Unité de la durée totale">'+unitOpts(tm[1])+'</select></span></label>'+
+    '<p class="hint" style="margin:4px 0 0">Du premier au dernier remboursement, différé compris. Facultatif.</p>'+
+    '<div data-w="posseg"><div class="lbl">Où en êtes-vous ?</div><div class="seg" role="group" aria-label="Où en êtes-vous ?">'+
+      '<button type="button" data-act="debtPos" data-v="left">Il me reste…</button><button type="button" data-act="debtPos" data-v="start">J\'ai commencé en…</button></div>'+
+      '<input type="hidden" name="pos" value="'+pos+'"></div>'+
+    '<div data-w="left"><label>Temps restant à rembourser<span class="dur"><input name="leftN" inputmode="decimal" value="'+esc(lm[0])+'"><select name="leftU" aria-label="Unité du temps restant">'+unitOpts(lm[1])+'</select></span></label></div>'+
+    '<p class="hint" data-w="leftHint" style="margin:4px 0 0">Ajoutez aussi la durée totale pour suivre l\'avancement du crédit.</p>'+
+    '<div data-w="start"><label>Mois du premier remboursement<span class="dur2"><select name="sm" aria-label="Mois">'+monthOpts(sM)+'</select><select name="sy" aria-label="Année">'+yearOpts(sY,cy)+'</select></span></label></div>'+
+    '<div data-w="defer"><div class="lbl">Y a-t-il un différé ?</div><p class="hint" style="margin:2px 0 6px">Pendant les premiers mois, vous remboursez moins (ou rien) ; ensuite la mensualité complète démarre.</p>'+
+      '<div class="seg" role="group" aria-label="Différé"><button type="button" data-act="debtDef" data-v="0">Non</button><button type="button" data-act="debtDef" data-v="1">Oui</button></div>'+
+      '<input type="hidden" name="defOn" value="'+defOn+'">'+
+      '<div data-w="defOn"><label>Type de différé<select name="defKind"><option value="partial"'+(df.kind!=='total'?' selected':'')+'>Partiel : intérêts seulement</option><option value="total"'+(df.kind==='total'?' selected':'')+'>Total : je ne paie rien</option></select></label>'+
+      '<label>Durée du différé<span class="dur"><input name="defN" inputmode="decimal" value="'+esc(dm[0])+'"><select name="defU" aria-label="Unité de la durée du différé">'+unitOpts(dm[1])+'</select></span></label>'+
+      '<div data-w="defPay"><label>Ce que je paie pendant le différé (€ par mois)<input name="defPay" inputmode="decimal" placeholder="Ex : 380" value="'+(df.pay?esc(num(df.pay)):'')+'"></label></div></div></div>'+
+    '<div class="live info" id="debt-live" aria-live="polite" hidden></div>'+
+    '<div class="btns">'+delBtn('debt',x&&x.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>';
+  openSheet(x?'Modifier le crédit':'Nouveau crédit',html,function(d){
+    var r=parseDebtForm(d);
+    if(r.err){toast(r.err);return false;}
+    var nd=r.debt;
+    if(x){
+      ['termM','start','defer','fromNow'].forEach(function(k){delete x[k];});
+      Object.keys(nd).forEach(function(k){x[k]=nd[k];});
+    }else{nd.id=uid();S.debts.push(nd);}
+    done('Crédit enregistré ✅');
+  });
+  var form=$('#sheet-form');form.dataset.isnew=x?'':'1';
+  form.addEventListener('input',function(e){syncDebtForm(form,e.target);});
+  form.addEventListener('change',function(e){syncDebtForm(form,e.target);});
+  syncDebtForm(form,null);
+}
+function assetsSheet(){
+  var a=S.assets;
+  var f=function(k,l){return '<label>'+l+'<input name="'+k+'" inputmode="decimal" placeholder="0" value="'+esc(num(a[k]))+'"></label>';};
+  openSheet('Ce que je possède',
+    f('cash','Argent sur mes comptes courants (€)')+f('savings',"Épargne : livrets, comptes d'épargne (€)")+
+    '<p class="hint">Vos placements sont ajoutés automatiquement depuis « Mes placements ».</p>'+
+    f('home','Ma résidence principale, si je suis propriétaire (€)')+f('goods','Voiture et objets de valeur (€)')+f('other','Autres choses que je possède (€)')+
+    '<div class="btns"><button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){['cash','savings','home','goods','other'].forEach(function(k){a[k]=optNum(d[k]);});done('Mis à jour ✅');});
+}
+function safetySheet(){
+  var s=S.safety;
+  openSheet('Mon argent de sécurité',
+    '<label>Mes dépenses pour un mois normal (€)<input name="monthly" inputmode="decimal" placeholder="0" value="'+esc(num(s.monthly))+'" autofocus></label>'+
+    '<label>Argent de côté pour les imprévus (€)<input name="saved" inputmode="decimal" placeholder="0" value="'+esc(num(s.saved))+'"></label>'+
+    '<div class="btns"><button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){s.monthly=optNum(d.monthly);s.saved=optNum(d.saved);done('Mis à jour ✅');});
+}
+
+/* ───────────── Sauvegarde, export, import ───────────── */
+function download(name,mime,text,bom){
+  var blob=new Blob([bom?'\ufeff'+text:text],{type:mime});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
+}
+function exportJSON(){
+  var name='osm-finance-sauvegarde-'+todayISO()+'.json',prev=S.meta.lastBackup;
+  S.meta.lastBackup=todayISO();var text=JSON.stringify(S,null,2);S.meta.lastBackup=prev;
+  var ok=function(msg){S.meta.lastBackup=todayISO();try{localStorage.removeItem(LS_SNOOZE);}catch(e){}save();render();toast(msg);};
+  /* Sur téléphone : la feuille de partage permet d'enregistrer d'un geste dans Fichiers, iCloud Drive, Drive… */
+  try{
+    if(navigator.canShare&&window.matchMedia&&matchMedia('(pointer: coarse)').matches){
+      var f=new File([text],name,{type:'application/json'});
+      if(navigator.canShare({files:[f]})){
+        navigator.share({files:[f],title:'Sauvegarde OSM Finance'}).then(function(){ok('Sauvegarde enregistrée 💾');}).catch(function(e){
+          if(e&&e.name==='AbortError')return;
+          download(name,'application/json',text);ok('Sauvegarde téléchargée 💾');
+        });
+        return;
+      }
+    }
+  }catch(e){}
+  download(name,'application/json',text);ok('Sauvegarde téléchargée 💾');
+}
+function exportCSV(){
+  var q=function(x){return '"'+String(x).replace(/"/g,'""')+'"';};
+  var rows=['Date;Description;Catégorie;Montant'];
+  S.expenses.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(e){
+    var c=S.categories.filter(function(c){return c.id===e.catId;})[0];
+    rows.push([e.date,q(e.label),q(c?c.name:'Autre'),String(e.amount).replace('.',',')].join(';'));
+  });
+  download('osm-finance-depenses-'+todayISO()+'.csv','text/csv;charset=utf-8',rows.join('\r\n'),true);
+  toast('Fichier téléchargé ⬇️');
+}
+function importFile(file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var n=normalize(JSON.parse(rd.result));
+      if(!n)throw new Error('format');
+      if(!confirm('Remplacer toutes vos données actuelles par cette sauvegarde ?'))return;
+      safeSnap('import');
+      S=n;save();clearDraft();ui.onb=newOnb();location.hash='#/';render();toast('Sauvegarde restaurée ✅');
+    }catch(e){toast("Ce fichier n'est pas une sauvegarde OSM Finance valide");}
+  };
+  rd.readAsText(file);
+}
+
+/* ───────────── Actions ───────────── */
+var deferredInstall=null;
+var A={
+  prevMonth:function(){ui.month=shiftMonth(ui.month,-1);render();},
+  nextMonth:function(){ui.month=shiftMonth(ui.month,1);render();},
+  thisMonth:function(){ui.month=curMonth();render();},
+  addExpense:function(){expenseSheet();},editExpense:function(d){expenseSheet(d.id);},
+  addIncome:function(){incomeSheet();},editIncome:function(d){incomeSheet(d.id);},
+  addCat:function(){catSheet();},editCat:function(d){catSheet(d.id);},
+  addGoal:function(){goalSheet();},editGoal:function(d){goalSheet(d.id);},
+  addInv:function(){invSheet();},editInv:function(d){invSheet(d.id);},
+  addDebt:function(){debtSheet();},editDebt:function(d){debtSheet(d.id);},
+  debtPos:function(d){var f=$('#sheet-form');if(!f||!f.elements.namedItem('pos'))return;f.elements.namedItem('pos').value=d.v;syncDebtForm(f,null);},
+  debtDef:function(d){var f=$('#sheet-form');if(!f||!f.elements.namedItem('defOn'))return;f.elements.namedItem('defOn').value=d.v;syncDebtForm(f,null);},
+  editAssets:function(){assetsSheet();},editSafety:function(){safetySheet();},
+  theme:function(d){setTheme(d.v);toast(d.v==='dark'?'Mode sombre 🌙':d.v==='light'?'Mode clair ☀️':'Mode automatique : suit votre téléphone');},
+  themeToggle:function(){var to=themeNow()==='dark'?'light':'dark';setTheme(to);},
+  seg:function(d){ui.seg=d.v;render();},
+  bilanTab:function(d){ui.bilan.tab=d.v;render();},
+  yearPrev:function(){ui.bilan.year--;render();},yearNext:function(){ui.bilan.year++;render();},
+  cmpMode:function(d){ui.bilan.mode=d.v;render();},
+  cmpPrev:function(){var b=ui.bilan;b.b=shiftMonth(b.a,-1);render();},
+  cmpYoY:function(){var b=ui.bilan;b.b=shiftMonth(b.a,-12);render();},
+  goMonth:function(d){ui.month=d.m;ui.filter='';ui.search='';location.hash='#/depenses';},
+  filterCat:function(d){ui.filter=d.id||'';render();},
+  closeSheet:function(){closeSheet();},
+  delItem:function(d){
+    var k=d.kind,id=d.id;
+    if(!confirm('Supprimer cet élément ? Cette action est définitive.'))return;
+    var rm=function(arr){var i=arr.findIndex(function(x){return x.id===id;});if(i>=0)arr.splice(i,1);};
+    if(k==='expense')rm(S.expenses);else if(k==='goal')rm(S.goals);
+    else if(k==='income')editPlan(ui.month,function(p){rm(p.income);});
+    else if(k==='inv')rm(S.investments);else if(k==='debt')rm(S.debts);
+    else if(k==='cat'){S.expenses.forEach(function(e){if(e.catId===id)e.catId='autre';});rm(S.categories);
+      Object.keys(S.plans).forEach(function(pk){delete S.plans[pk].planned[id];});if(ui.filter===id)ui.filter='';}
+    closeSheet();done('Supprimé');
+  },
+  exportJSON:exportJSON,exportCSV:exportCSV,
+  importJSON:function(){var f=$('#file-in');if(f)f.click();},
+  /* Visite en diapositives (aucune donnée n'est créée) */
+  startTour:function(){ui.onb.mode='tour';ui.onb.slide=0;ui.onb.replay=false;render();window.scrollTo(0,0);},
+  replayTour:function(){ui.onb={mode:'tour',slide:0,step:0,a:{},replay:true};render();window.scrollTo(0,0);},
+  tourNext:function(){if(ui.onb.slide<TOUR.length-1)tourGo(ui.onb.slide+1);else A.tourEnd();},
+  tourPrev:function(){tourGo(ui.onb.slide-1);},
+  tourGo:function(d){tourGo(+d.i);},
+  tourEnd:function(){
+    if(ui.onb.replay){ui.onb=newOnb();render();window.scrollTo(0,0);return;}
+    ui.onb.mode='intro';render();window.scrollTo(0,0);
+  },
+  /* Fenêtre de départ + questionnaire */
+  startWizard:function(){ui.onb.mode='intro';render();window.scrollTo(0,0);},
+  onbHome:function(){ui.onb.mode='welcome';render();window.scrollTo(0,0);},
+  wizStart:function(){ui.onb.mode='wizard';wizGo(ui.onb.step||0);},
+  wizBack:function(){
+    var o=ui.onb;
+    if(o.step>=WN){wizGo(WN-1);return;}
+    wizRead(false);
+    if(o.step<=0){o.mode='intro';draftSave();render();window.scrollTo(0,0);return;}
+    wizGo(o.step-1);
+  },
+  wizSkip:function(){var o=ui.onb;wizRead(false);wizGo(Math.min(WN,o.step+1));},
+  wizNext:function(){var o=ui.onb;if(!wizRead(true))return;wizGo(Math.min(WN,o.step+1));},
+  wizFinish:function(){
+    S=buildFromAnswers(ui.onb.a);save();persistAsk();clearDraft();
+    ui.onb=newOnb();ui.month=curMonth();location.hash='#/';render();window.scrollTo(0,0);
+    toast('Votre tableau de bord est prêt 🎉');
+  },
+  startBlank:function(){S=blankState();save();persistAsk();clearDraft();ui.onb=newOnb();location.hash='#/budget';ui.month=curMonth();render();toast('Commencez par ce que vous gagnez 👇');},
+  loadSample:function(){if(!confirm("Remplacer toutes vos données par des exemples ?"))return;safeSnap('sample');S=sampleState();save();ui.month=curMonth();location.hash='#/';render();toast("Exemples chargés");},
+  resetAll:function(){
+    if(!confirm('Tout effacer sur cet appareil, y compris les copies automatiques ? Pensez à sauvegarder avant.'))return;
+    if(!confirm('Dernière confirmation : toutes vos données seront perdues.'))return;
+    try{localStorage.removeItem(KEY);}catch(e){}
+    snapClear();
+    clearDraft();ui.onb=newOnb();
+    S=null;location.hash='#/';render();
+  },
+  snapList:function(){snapSheet();},snapRestore:function(d){snapRestore(d.id);},
+  snoozeBackup:function(){try{localStorage.setItem(LS_SNOOZE,todayISO());}catch(e){}render();toast('Je vous le rappellerai dans une semaine');},
+  reloadApp:function(){location.reload();},hideUpdate:function(){var u=$('#updbar');if(u)u.hidden=true;},
+  installApp:function(){if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}}
+};
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var act=t.dataset.act;
+  if(act==='closeSheet'&&t.classList.contains('overlay')&&e.target!==t)return;
+  var fn=A[act];if(fn){e.preventDefault();fn(t.dataset,t,e);}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t&&t.form&&t.form.id==='wiz-form'&&t.name){
+    ui.onb.a[t.name]=t.value;
+    if(t.name==='autre'||t.name==='s_monthly'||t.name==='s_saved')ui.onb.a[t.name+'_t']='1';
+    draftSave();
+    if(t.name==='autre'){var lv=wizLive(ui.onb.a),box=$('#wiz-live');if(box){box.className='live '+lv[0];box.textContent=lv[1];}}
+    return;
+  }
+  if(e.target&&e.target.id==='search'){
+    ui.search=e.target.value;
+    var l=$('#exp-list');if(l)l.innerHTML=expenseListHTML();
+    var tt=$('#exp-total');if(tt)tt.textContent=e2(sum(expenseItems(),function(x){return x.amount;}));
+  }
+});
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='file-in'&&e.target.files&&e.target.files[0]){importFile(e.target.files[0]);e.target.value='';}
+  var k=e.target&&e.target.dataset&&e.target.dataset.cmp;
+  if(k){ui.bilan[k]=(k==='ya'||k==='yb')?+e.target.value:e.target.value;render();}
+});
+document.addEventListener('submit',function(e){
+  if(e.target&&e.target.id==='wiz-form'){e.preventDefault();A.wizNext();}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeSheet();if(ui.onb.mode==='tour'&&ui.onb.replay)A.tourEnd();return;}
+  if(ui.onb.mode==='tour'&&(!S||ui.onb.replay)&&!(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))){
+    if(e.key==='ArrowRight'&&ui.onb.slide<TOUR.length-1){e.preventDefault();tourGo(ui.onb.slide+1);}
+    else if(e.key==='ArrowLeft'&&ui.onb.slide>0){e.preventDefault();tourGo(ui.onb.slide-1);}
+  }
+});
+window.addEventListener('resize',function(){
+  if(ui.onb.mode==='tour'&&(!S||ui.onb.replay)){var sl=$('.slides');if(sl)sl.scrollLeft=ui.onb.slide*sl.clientWidth;}
+});
+window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;});
+
+/* ───────────── Démarrage ───────────── */
+applyTheme();
+S=load();
+if(S)persistAsk();
+var resumed=false;
+if(!S)resumed=draftLoad();
+render();
+if(resumed)setTimeout(function(){toast('On reprend là où vous en étiez 👍');},350);
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  /* Quand l'appli est mise à jour en ligne, on le signale : un geste pour recharger, sans rien perdre. */
+  var hadCtl=!!navigator.serviceWorker.controller,lastUpd=0;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl){var u=$('#updbar');if(u)u.hidden=false;}});
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState!=='visible'||Date.now()-lastUpd<1800000)return;
+    lastUpd=Date.now();
+    navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();}).catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
