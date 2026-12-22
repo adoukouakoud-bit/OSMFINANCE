@@ -387,6 +387,7 @@ dl.lex{display:grid;gap:8px}dl.lex dt{font-weight:700}dl.lex dd{margin:0 0 4px;c
 .vbox video{display:block;width:100%;max-height:82dvh;background:#000;border-radius:14px}
 .vbox .x{position:absolute;top:-12px;right:-6px;z-index:2;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--text);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .vbox .vmsg{color:#fff;font-size:13px;text-align:center;margin:10px 0 0}
+.vbox .vmsg:empty{display:none}
 .vbox .vmsg button{color:#fff;font-weight:700;text-decoration:underline}
 .pv li{margin:6px 0}
 </style>
@@ -1472,7 +1473,7 @@ function viewWelcome(){
     '<ul><li><span>🔒</span><span><b>Vos données restent sur votre appareil.</b><br><span class="muted">Pas de compte, pas de serveur : rien n\'est envoyé nulle part.</span></span></li>'+
     '<li><span>✋</span><span><b>Pas besoin d\'être expert.</b><br><span class="muted">Des mots simples et des exemples à chaque étape.</span></span></li>'+
     '<li><span>🎯</span><span><b>Budget, dépenses, épargne, patrimoine.</b><br><span class="muted">Tout au même endroit, avec un bilan pour comparer vos mois et vos années, et un conseil par jour.</span></span></li></ul>'+
-    '<button class="vid-card" data-act="playIntro"><span class="pl" aria-hidden="true">▶</span><span><b>Voir la présentation en vidéo</b><small>1 min 15 · sous-titrée, sans voix</small></span></button>'+
+    '<button class="vid-card" data-act="playIntro"><span class="pl" aria-hidden="true">▶</span><span><b>Voir la présentation en vidéo</b><small>1 min 13</small></span></button>'+
     '<button class="btn primary big cta" data-act="startTour"><span>👀 Découvrir avec des exemples</span><small>7 diapositives · 1 minute · rien n\'est enregistré</small></button>'+
     '<button class="btn big cta" data-act="startWizard"><span>✍️ Commencer avec mes propres chiffres</span><small>Quelques questions · environ 3 minutes</small></button>'+
     '<button class="btn link" data-act="importJSON">📂 J\'ai déjà une sauvegarde</button>'+
@@ -2394,7 +2395,7 @@ var A={
   playIntro:function(){
     var root=$('#sheet-root');
     root.innerHTML='<div class="overlay vplay" data-act="closeSheet"><div class="vbox" role="dialog" aria-modal="true" aria-label="Vidéo de présentation"><button type="button" class="x" data-act="closeSheet" aria-label="Fermer la vidéo">✕</button>'+
-      '<video id="intro-vid" controls playsinline preload="metadata" poster="intro-poster.jpg" src="intro.mp4"></video><p class="vmsg" id="vid-msg">Vidéo sous-titrée, sans voix · environ 1 min 15</p></div></div>';
+      '<video id="intro-vid" controls playsinline preload="metadata" poster="intro-poster.jpg" src="intro.mp4?v=2"></video><p class="vmsg" id="vid-msg"></p></div></div>';
     var v=$('#intro-vid');
     if(v)v.addEventListener('error',function(){var m=$('#vid-msg');if(m)m.innerHTML='La vidéo n\'a pas pu se charger (pas de connexion ?). Elle sera disponible dès que vous serez en ligne. <button type="button" data-act="closeSheet">Fermer</button>';});
   },
