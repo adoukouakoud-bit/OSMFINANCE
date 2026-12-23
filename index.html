@@ -534,6 +534,21 @@ button.col:active{transform:scale(.94);transition-duration:.08s}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   :root{--glass-bg:var(--card);--sheet-bg:var(--card);--sheet-solid:var(--card);--hero-bg:var(--tint);--toast-bg:var(--text);--toast-fg:var(--bg)}
 }
+
+/* ───── v2.9 ───── */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.fgrp{margin-top:14px}
+.fgrp .fl{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.catpick{display:flex;flex-wrap:wrap;gap:8px}
+.cpk{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px;min-height:40px}
+.cpk.on{background:var(--primary);color:var(--onprimary);border-color:var(--primary);font-weight:700}
+.role{margin:-4px 0 12px;font-size:14px}
+.gl{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.gl li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.gl li>span{flex:none;width:26px;text-align:center}
+.gl.todo li{display:block}
+button.lk{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;font:inherit;cursor:pointer;text-align:left}
+.guide .btns{margin-top:12px}
 </style>
 </head>
 <body>
@@ -555,7 +570,7 @@ var TYPE_ICONS=['📈','🏠','₿','🥇','📦'];
 var TIPS=[
 "Ne mettez pas tous vos œufs dans le même panier : répartissez votre argent entre plusieurs types de placements pour limiter les mauvaises surprises.",
 "Payez-vous en premier : dès que votre salaire arrive, mettez de l'argent de côté avant de dépenser le reste.",
-"Notez toutes vos dépenses pendant un mois : vous serez surpris de voir où part votre argent.",
+"Notez vos dépenses pendant un mois (ou validez chaque poste au point du mois) : vous serez surpris de voir où part votre argent.",
 "Visez un argent de sécurité équivalent à 3 à 6 mois de dépenses, pour affronter un coup dur sans stress.",
 "Avant un achat qui n'est pas indispensable, attendez 48 heures. Souvent, l'envie passe toute seule.",
 "Un petit abonnement oublié coûte cher : multipliez son prix par 12 pour voir ce qu'il coûte vraiment sur l'année.",
@@ -654,6 +669,7 @@ function daysSince(iso){if(!iso)return 0;var p=iso.split('-').map(Number);var a=
 /* ───────────── Données (stockage local) ───────────── */
 var KEY='patrimo.v1';
 var FIXED_DEF=['logement','abos','epargne','placements'];
+var NEED_DEF=['logement','courses','transport','sante'];
 var S=null;
 var ui={month:curMonth(),seg:'placements',filter:'',search:'',lastCat:'',bilan:{tab:'annee',year:+curMonth().slice(0,4),mode:'mois',a:null,b:null,ya:null,yb:null},onb:newOnb()};
 
@@ -667,11 +683,11 @@ function defaultCategories(){
   var base=[['logement','🏠','Logement',0],['courses','🛒','Courses',0],['transport','🚗','Transport',0],
     ['loisirs','🎬','Sorties et loisirs',0],['sante','💊','Santé',0],['abos','📱','Abonnements',0],
     ['shopping','👕','Vêtements et shopping',0],['epargne','🐷','Épargne',1],['placements','📈','Placements',1],['autre','📦','Autre',0]];
-  return base.map(function(b){return {id:b[0],icon:b[1],name:b[2],save:!!b[3],fixed:FIXED_DEF.indexOf(b[0])>=0};});
+  return base.map(function(b){return {id:b[0],icon:b[1],name:b[2],save:!!b[3],fixed:FIXED_DEF.indexOf(b[0])>=0,need:NEED_DEF.indexOf(b[0])>=0};});
 }
 function blankState(){
   return {v:2,meta:{created:todayISO(),lastBackup:todayISO()},plans:{},wealthLog:{},categories:defaultCategories(),expenses:[],points:{},
-    safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[]};
+    safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[],annual:[]};
 }
 function planFor(m){
   var ks=Object.keys(S.plans).sort();
@@ -755,12 +771,12 @@ function normalize(o){
   var dt=function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:todayISO();};
   var id=function(x){return x?String(x).slice(0,40):uid();};
   var arr=function(a){return Array.isArray(a)?a:[];};
-  if(o.meta&&typeof o.meta==='object'){n.meta.created=dt(o.meta.created);n.meta.lastBackup=dt(o.meta.lastBackup);}
+  if(o.meta&&typeof o.meta==='object'){n.meta.created=dt(o.meta.created);n.meta.lastBackup=dt(o.meta.lastBackup);if(o.meta.quick)n.meta.quick=true;if(o.meta.hideGuide)n.meta.hideGuide=true;if(o.meta.reminded)n.meta.reminded=true;}
   var ymOK=function(k){return /^\d{4}-(0[1-9]|1[0-2])$/.test(k);};
-  var incList=function(a){return arr(a).map(function(i){return {id:id(i&&i.id),label:str(i&&i.label),amount:nm(i&&i.amount)};});};
+  var incList=function(a){return arr(a).map(function(i){var r={id:id(i&&i.id),label:str(i&&i.label),amount:nm(i&&i.amount)};if(i&&i.variable)r.variable=true;return r;});};
   var legacy={};
-  if(arr(o.categories).length)n.categories=o.categories.map(function(c){c=c||{};var cid=id(c.id);legacy[cid]=Math.max(0,nm(c.planned));return {id:cid,icon:str(c.icon||'🏷️',4),name:str(c.name),save:!!c.save,fixed:(c.fixed===undefined?FIXED_DEF.indexOf(cid)>=0:!!c.fixed)};});
-  if(!n.categories.some(function(c){return c.id==='autre';}))n.categories.push({id:'autre',icon:'📦',name:'Autre',save:false,fixed:false});
+  if(arr(o.categories).length)n.categories=o.categories.map(function(c){c=c||{};var cid=id(c.id);legacy[cid]=Math.max(0,nm(c.planned));return {id:cid,icon:str(c.icon||'🏷️',4),name:str(c.name),save:!!c.save,fixed:(c.fixed===undefined?FIXED_DEF.indexOf(cid)>=0:!!c.fixed),need:(!c.save&&(c.need===undefined?NEED_DEF.indexOf(cid)>=0:!!c.need))};});
+  if(!n.categories.some(function(c){return c.id==='autre';}))n.categories.push({id:'autre',icon:'📦',name:'Autre',save:false,fixed:false,need:false});
   /* Budget : version 2 = plusieurs versions par mois ; version 1 = un seul budget, repris tel quel. */
   if(o.plans&&typeof o.plans==='object'&&!Array.isArray(o.plans)){
     Object.keys(o.plans).forEach(function(k){
@@ -778,7 +794,8 @@ function normalize(o){
     var f=function(x){if(x===null||x===undefined||x==='')return null;var v=Number(x);return isFinite(v)?v:null;};
     n.points[k]={at:dt(p.at),start:f(p.start),end:f(p.end),income:f(p.income)};
   });
-  n.expenses=arr(o.expenses).map(function(e){return {id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};});
+  n.expenses=arr(o.expenses).map(function(e){var r={id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};if(e.pot)r.pot=true;return r;});
+  n.annual=arr(o.annual).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:id(x.id),name:str(x.name),amount:Math.max(0,nm(x.amount))};}).filter(function(x){return x.name||x.amount>0;});
   if(o.safety)n.safety={monthly:nm(o.safety.monthly),saved:nm(o.safety.saved)};
   n.goals=arr(o.goals).map(function(g){return {id:id(g.id),name:str(g.name),target:nm(g.target),saved:nm(g.saved),date:dt(g.date)};});
   n.investments=arr(o.investments).map(function(v){var t=Math.round(nm(v.type));return {id:id(v.id),name:str(v.name),type:(t>=0&&t<TYPES.length)?t:4,invested:nm(v.invested),value:nm(v.value)};});
@@ -977,17 +994,18 @@ function nextJump(){
    spent = tout ce qui est sorti (dépenses + argent mis de côté) ; living = les dépenses courantes seules ; saved = l'argent mis de côté. */
 function calc(m){
   var p=planFor(m),pl=p.planned||{},inc=p.income||[];
-  var income=sum(inc,function(x){return x.amount;});
+  var income=sum(inc,function(x){return x.amount;}),incPlan=income,hasVar=inc.some(function(x){return x.variable;}),pt0=S.points[m],incAct=null;
+  if(hasVar&&pt0&&pt0.income!=null&&pt0.income>0){income=pt0.income;incAct=pt0.income;}
   var planned=sum(S.categories,function(c){return pl[c.id]||0;});
   var spentBy={},spent=0,saved=0,count=0;
   S.categories.forEach(function(c){spentBy[c.id]=0;});
   S.expenses.forEach(function(e){
-    if(e.date.slice(0,7)!==m)return;
+    if(e.date.slice(0,7)!==m||e.pot)return;
     var id=Object.prototype.hasOwnProperty.call(spentBy,e.catId)?e.catId:'autre';
     spentBy[id]+=e.amount;spent+=e.amount;count++;
   });
   S.categories.forEach(function(c){if(c.save)saved+=spentBy[c.id];});
-  return {income:income,incomeList:inc,pl:pl,planned:planned,spent:spent,saved:saved,living:spent-saved,count:count,spentBy:spentBy,avail:income-spent,unalloc:income-planned};
+  return {income:income,incomePlan:incPlan,incomeActual:incAct,hasVar:hasVar,incomeList:inc,pl:pl,planned:planned,spent:spent,saved:saved,living:spent-saved,count:count,spentBy:spentBy,avail:income-spent,unalloc:incPlan-planned};
 }
 function wealth(){
   var invValue=sum(S.investments,function(x){return x.value;}),invCost=sum(S.investments,function(x){return x.invested;});
@@ -1085,7 +1103,7 @@ function hero(m,t){
   }else{kind='ok';msg=used>=80?'🟠 Budget presque atteint':'🟢 Budget respecté';}
   return '<section class="hero"><div class="h-l">Budget restant ce mois-ci</div>'+
     '<div class="h-v num'+(left<0?' neg':'')+'">'+e0(left)+'</div><div class="h-s">'+sub+'</div>'+
-    '<div class="pace"><div class="pl"><span>Budget utilisé</span><b>'+used+' %</b></div><div class="bar"><i class="'+kind+'" style="width:'+Math.min(100,used)+'%"></i></div>'+
+    '<div class="pace"><div class="pl"><span>'+(fixedC>0.5?'Dépensé ou déjà réservé':'Budget utilisé')+'</span><b>'+used+' %</b></div><div class="bar"><i class="'+kind+'" style="width:'+Math.min(100,used)+'%"></i></div>'+
     (mi.isCur?'<div class="pl"><span>Mois écoulé</span><b>'+el+' %</b></div><div class="bar thin"><i class="time" style="width:'+el+'%"></i></div>':'')+
     '</div><div class="h-msg">'+msg+'</div></section>';
 }
@@ -1101,15 +1119,17 @@ function viewHome(){
     h+='<div class="tip sum" style="margin-bottom:12px">🎉 <b>Votre tableau de bord est prêt.</b> Appuyez sur ＋ pour noter votre première dépense : le budget et le bilan se mettent à jour tout seuls.</div>';
   }
   var snz=null;try{snz=localStorage.getItem(LS_SNOOZE);}catch(e){}
-  if(daysSince(S.meta.lastBackup)>=7&&(!snz||daysSince(snz)>=7)&&(S.expenses.length>=5||S.investments.length>0||S.debts.length>0)){
+  if(daysSince(S.meta.lastBackup)>=7&&(!snz||daysSince(snz)>=7)&&(S.expenses.length>=5||S.investments.length>0||S.debts.length>0||S.goals.length>0||S.annual.length>0||Object.keys(S.points).length>0)){
     var dsb=daysSince(S.meta.lastBackup);
-    h+='<div class="banner">💾 Gardez aussi une copie dans vos fichiers (dernière sauvegarde il y a '+dsb+' jour'+(dsb>1?'s':'')+'). <button data-act="exportJSON">Sauvegarder maintenant</button> · <button data-act="snoozeBackup">Plus tard</button></div>';
+    h+='<div class="banner">💾 Gardez aussi une copie dans vos fichiers : si vous changez de téléphone, vos chiffres ne le suivent pas (dernière sauvegarde il y a '+dsb+' jour'+(dsb>1?'s':'')+'). <button data-act="exportJSON">Sauvegarder maintenant</button> · <button data-act="snoozeBackup">Plus tard</button></div>';
   }
 
+  var homeGap=w.net<0&&S.debts.some(function(d){return d.type==='immo';})&&!(S.assets.home>0)&&!S.investments.some(function(v){return v.type===1;});
   h+=hero(m,t);
   h+='<div class="trio"><div><div class="k-l">💵 Je gagne</div><div class="k-v num">'+e0(t.income)+'</div></div>'+
     '<div><div class="k-l">🛒 J\'ai dépensé</div><div class="k-v num">'+e0(t.living)+'</div>'+(t.saved>0?'<div class="sub" style="font-size:12px">+ '+e0(t.saved)+' de côté</div>':'')+'</div>'+
-    '<div><div class="k-l">💎 Ma richesse</div><div class="k-v num'+(w.net<0?' neg':'')+'">'+e0(w.net)+'</div></div></div>';
+    '<div><div class="k-l">💎 Ma richesse</div><div class="k-v num'+(w.net<0&&!homeGap?' neg':'')+'">'+e0(w.net)+'</div>'+(homeGap?'<div class="sub" style="font-size:12px"><button type="button" class="lk" data-act="goRichesse">Valeur du logement non notée ›</button></div>':'')+'</div></div>';
+  h+=nextCard();
   h+=pointCard();
   h+='<div class="sec"><h2>Ma santé financière</h2></div><div class="group">'+
     health(m).map(function(x){return '<div class="hq"><span>'+esc(x.q)+'</span><span class="chip '+x.k+'">'+esc(x.t)+'</span></div>';}).join('')+'</div>';
@@ -1129,9 +1149,10 @@ function viewHome(){
 }
 function viewBudget(){
   var m=ui.month,t=calc(m),h=monthSwitch();
+  h+='<p class="muted role">Ici : le plan du mois, ce que vous gagnez et ce que vous prévoyez de dépenser. Pour noter ce qui s\'est passé : le bouton ＋ pour un achat, ou le <a href="#/point">Point</a> pour tout le mois.</p>';
   h+='<div class="sec"><h2>Ce que je gagne chaque mois</h2><button class="btn small" data-act="addIncome">+ Ajouter</button></div><div class="group">';
   if(!t.incomeList.length)h+='<div class="empty"><b>Aucun revenu pour le moment</b>Ajoutez votre salaire et vos autres revenus (loyers reçus, primes…).</div>';
-  h+=t.incomeList.map(function(i){return '<button class="row" data-act="editIncome" data-id="'+esc(i.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(i.label||'Revenu')+'</b></span><span class="amt num">'+e0(i.amount)+'</span></button>';}).join('');
+  h+=t.incomeList.map(function(i){return '<button class="row" data-act="editIncome" data-id="'+esc(i.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(i.label||'Revenu')+'</b>'+(i.variable?' <span class="chip info" style="margin-top:0">varie</span>':'')+'</span><span class="amt num">'+e0(i.amount)+'</span></button>';}).join('');
   h+='<div class="total"><span>Total de ce que je gagne</span><b class="num">'+e0(t.income)+'</b></div></div>';
   h+='<div class="sec"><h2>Comment je répartis cet argent</h2><button class="btn small" data-act="addCat">+ Catégorie</button></div>';
   h+='<p class="hint" style="margin:0 0 8px">Touchez une ligne pour changer le montant prévu ou le nom. Le « déjà dépensé » se remplit tout seul quand vous ajoutez des dépenses.</p>';
@@ -1142,10 +1163,12 @@ function viewBudget(){
     Math.abs(t.unalloc)<0.5?['ok','✅ Parfait : chaque euro a une place']:
     t.unalloc>0?['info','👉 Il reste '+e0(t.unalloc)+' à répartir dans les catégories ci-dessus']:['warn','⚠️ Vous prévoyez de dépenser plus que vous ne gagnez'];
   var avail=t.avail<0?['bad','⚠️ Vous avez dépensé plus que vous n\'avez gagné ce mois-ci']:['ok','🟢 Vous avez de quoi finir le mois'];
+  h+=annualCard(m,t);
   h+='<div class="sec"><h2>Le bilan du mois</h2></div><div class="group">'+
     '<div class="hq"><span>Argent pas encore réparti dans le budget : <b class="num">'+e0(t.unalloc)+'</b></span><span class="chip '+unalloc[0]+'">'+esc(unalloc[1])+'</span></div>'+
     '<div class="hq"><span>Argent encore disponible ce mois-ci : <b class="num">'+e0(t.avail)+'</b></span><span class="chip '+avail[0]+'">'+esc(avail[1])+'</span></div></div>';
   h+='<p class="hint">💡 Pour les lignes d\'épargne et de placements, « dépasser » est une bonne nouvelle : cela veut dire que vous avez mis de côté plus que prévu.</p>';
+  h+=splitCard(t);
   h+='<div class="btns"><a class="btn" href="#/depenses">🧾 Voir mes dépenses une par une</a><a class="btn primary" href="#/point">✅ Faire le point du mois</a></div>';
   return h;
 }
@@ -1169,13 +1192,14 @@ function expenseListHTML(){
   list.forEach(function(e){
     if(e.date!==cur){if(cur)h+='</div>';cur=e.date;h+='<div class="day">'+esc(fmtDay(e.date))+'</div><div class="group">';}
     var c=S.categories.filter(function(c){return c.id===e.catId;})[0]||S.categories.filter(function(c){return c.id==='autre';})[0];
-    h+='<button class="row" data-act="editExpense" data-id="'+esc(e.id)+'"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(e.label||c.name)+'</b><span class="sub" style="display:block">'+esc(c.name)+'</span></span><span class="amt num">'+e2(e.amount)+'</span></button>';
+    h+='<button class="row" data-act="editExpense" data-id="'+esc(e.id)+'"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(e.label||c.name)+'</b><span class="sub" style="display:block">'+esc(c.name)+(e.pot?' · 🗓️ payé avec les provisions':'')+'</span></span><span class="amt num">'+e2(e.amount)+'</span></button>';
   });
   return h+'</div>';
 }
 function viewDepenses(){
   var h=monthSwitch();
-  var total=sum(expenseItems(),function(e){return e.amount;});
+  h+='<p class="muted role">Tous les achats que vous avez notés avec ＋. Pas obligé de tout noter : le <a href="#/point">Point du mois</a> complète le reste.</p>';
+  var total=expTotal();
   h+='<div class="trio" style="grid-template-columns:1fr;margin-bottom:12px"><div><div class="k-l">Total'+(ui.filter||ui.search?' (selon le filtre)':'')+' en '+monthLabel(ui.month).toLowerCase()+'</div><div class="k-v num" id="exp-total">'+e2(total)+'</div></div></div>';
   h+='<input class="search" id="search" type="search" placeholder="Rechercher une dépense…" value="'+esc(ui.search)+'" aria-label="Rechercher">';
   h+='<div class="chips"><button class="'+(ui.filter?'':'on')+'" data-act="filterCat" data-id="">Toutes</button>'+
@@ -1329,6 +1353,7 @@ function bilanYear(){
   if(!agg.n)return h+'<div class="group"><div class="empty"><b>Aucune dépense enregistrée en '+y+'</b>Ajoutez vos dépenses avec le bouton ＋ : le bilan se remplit tout seul, mois après mois.</div></div>';
   var rate=agg.income>0?agg.saved/agg.income*100:null;
   var msg=rate===null?null:rate>=20?'🟢 Excellent : plus de 20 % de vos revenus mis de côté':rate>=10?'🟢 Bien : dans le repère courant (10 à 20 % des revenus)':rate>=1?'🟠 Un peu juste : le repère courant est de 10 % des revenus':'🔴 Presque rien mis de côté sur cette période';
+  if(rate!==null&&rate<1&&!months.some(function(mm){return S.points[mm];}))msg='🔵 Pas encore de chiffre fiable : l\'épargne compte dès que vous la notez ou que vous faites le point du mois.';
   var withCur=(y===+cm.slice(0,4))&&calc(cm).count>0;
   h+='<section class="hero"><div class="h-l">En '+y+', j\'ai mis de côté</div><div class="h-v num">'+e0(agg.saved)+'</div>'+
     '<div class="h-s">'+(rate!==null?'soit <b>'+Math.round(rate)+' %</b> de ce que j\'ai gagné.':'&nbsp;')+'</div>'+
@@ -1485,6 +1510,9 @@ function viewReglages(){
     '<li><b>Ordinateur</b> : dans Chrome ou Edge, cliquez sur l\'icône d\'installation à droite de la barre d\'adresse.</li></ul>'+
     (deferredInstall?'<div class="btns"><button class="btn primary" data-act="installApp">📲 Installer maintenant</button></div>':'')+'</div></details>'+
     '<div class="pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="playIntro">🎬 Revoir la vidéo</button><button class="btn" data-act="replayTour">👀 Revoir la visite en images</button></div></div></div>';
+  h+='<div class="sec"><h2>Rappels</h2></div><div class="group pad" id="rappels"><p class="muted small">L\'appli n\'a pas de serveur : elle ne peut donc pas vous envoyer de notification. Mais votre téléphone peut vous le rappeler : ajoutez un rappel qui se répète dans votre calendrier.</p>'+
+    '<div class="btns"><button class="btn" data-act="remindWeek">🔔 Chaque dimanche soir</button><button class="btn" data-act="remindMonth">🔔 Chaque fin de mois</button></div>'+
+    '<p class="hint">Le rappel de fin de mois pense aussi à la sauvegarde. Rien n\'est envoyé à OSM Finance : c\'est un simple fichier que votre calendrier ajoute, à 19 h. Sur Android, appuyez longuement sur l\'icône de l\'appli pour « Noter une dépense » en un geste.</p></div>';
   h+='<div class="sec"><h2>Mes données</h2></div><div class="group pad"><p class="muted small">🔒 Tout est enregistré uniquement sur cet appareil, dans ce navigateur. Il n\'y a pas de compte et pas de serveur : personne d\'autre que vous ne peut voir vos chiffres. En contrepartie, si vous effacez les données du navigateur ou changez de téléphone, elles disparaissent : faites une sauvegarde de temps en temps. <a href="#/donnees">Comment vérifier que rien ne sort de l\'appareil ?</a></p>'+
     '<div class="btns"><button class="btn primary" data-act="exportJSON">💾 Sauvegarder mes données</button><button class="btn" data-act="importJSON">📂 Restaurer une sauvegarde</button></div>'+
     '<input type="file" id="file-in" accept="application/json,.json" hidden>'+
@@ -1497,7 +1525,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.8</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -1641,7 +1669,7 @@ var WQ=[
  {k:'income',ico:'💵',t:'Ce que vous gagnez',p:"Commençons par l'argent qui rentre chaque mois. Prenez ce que vous recevez réellement sur votre compte, après impôts.",
   f:[{n:'salary',l:'Votre salaire ou revenu principal (par mois)',s:'Salaire',ph:'Ex : 2 400'},
      {n:'inc2',l:'Autres revenus réguliers : loyers reçus, primes, pension… (par mois)',s:'Autres revenus',ph:'0'}],
-  help:"💡 Pas de chiffre exact ? Une estimation suffit. Vous pourrez la corriger à tout moment."},
+  help:"💡 Pas de chiffre exact ? Une estimation suffit. Vous pourrez la corriger à tout moment. Revenus irréguliers (indépendant, intérim…) ? Indiquez le plus bas que vous êtes presque sûr de recevoir : vous pourrez préciser « ça varie » dans Budget."},
  {k:'housing',ico:'🏠',t:'Votre logement',p:"C'est souvent la plus grosse dépense du mois.",
   f:[{n:'housing',l:'Loyer ou remboursement de votre crédit immobilier (par mois)',s:'Logement',ph:'Ex : 850'}],
   help:"💡 Vous pouvez y ajouter l'électricité, le gaz, l'eau et les charges si vous le souhaitez."},
@@ -1745,7 +1773,8 @@ function viewWizard(){
   }
   return '<div class="wiz">'+wizHead(i,'Étape '+(i+1)+' sur '+WN)+
     '<form id="wiz-form" novalidate autocomplete="off"><div class="wiz-body"><div class="q-ico" aria-hidden="true">'+q.ico+'</div><h1>'+q.t+'</h1><p class="q-p">'+q.p+'</p>'+body+'</div>'+
-    '<div class="wiz-bot"><button class="btn primary big" type="submit">'+(i===WN-1?'Voir le résumé ›':'Suivant ›')+'</button></div></form></div>';
+    '<div class="wiz-bot"><button class="btn primary big" type="submit">'+(i===WN-1?'Voir le résumé ›':'Suivant ›')+'</button>'+
+    (q.k==='recap'?'<button type="button" class="btn" data-act="wizQuick" style="margin-top:8px;width:100%">Voir mon tableau de bord maintenant</button><p class="hint" style="text-align:center;margin:6px 0 0">Les étapes suivantes (ce que vous possédez, placements, crédits, projet) sont facultatives : vous pourrez les faire plus tard.</p>':'')+'</div></form></div>';
 }
 
 /* Transforme les réponses en données complètes (sans rien enregistrer). */
@@ -1801,7 +1830,7 @@ function viewWizDone(){
   var warn=(owed>0&&owed>poss)?'<div class="live warn" style="margin:0 0 12px">⚠️ Vos crédits dépassent ce que vous avez indiqué posséder. Avez-vous pensé à la valeur de votre logement ou de votre voiture ? Vous pouvez revenir en arrière (‹ Retour) pour l\'ajouter.</div>':'';
   var content=rows?'<div class="group">'+rows+'</div>':'<div class="group"><div class="empty"><b>Vous n\'avez rien renseigné</b>Pas de souci : l\'appli démarrera vide et vous pourrez tout ajouter plus tard.</div></div>';
   return '<div class="wiz">'+wizHead(WN,'Dernière étape')+
-    '<div class="wiz-body"><div class="q-ico" aria-hidden="true">🎉</div><h1>Tout est prêt !</h1><p class="q-p">Voici ce que nous allons remplir pour vous. Tout restera modifiable ensuite.</p><div style="margin-top:14px">'+warn+content+'</div></div>'+
+    '<div class="wiz-body"><div class="q-ico" aria-hidden="true">🎉</div><h1>Tout est prêt !</h1><p class="q-p">'+(ui.onb.quick?'Voici ce que nous allons remplir pour vous. Le reste (ce que vous possédez, crédits, projets…) pourra être ajouté quand vous voudrez.':'Voici ce que nous allons remplir pour vous. Tout restera modifiable ensuite.')+'</p><div style="margin-top:14px">'+warn+content+'</div></div>'+
     '<div class="wiz-bot"><button class="btn primary big" data-act="wizFinish">✅ Créer mon tableau de bord</button></div></div>';
 }
 
@@ -1891,7 +1920,17 @@ function ptSumHTML(m,pt){
     '<div class="bar"><i class="'+(left>0?'info':'ok')+'" style="width:'+(tt.n?tt.done/tt.n*100:0)+'%"></i></div>'+
     '<div class="sub" style="margin-top:8px">Dépensé : <b class="num">'+e0(tt.living)+'</b> sur '+e0(tt.plLiving)+' prévus'+(tt.plSaved>0||tt.saved>0?' · Mis de côté : <b class="num">'+e0(tt.saved)+'</b> sur '+e0(tt.plSaved)+' prévus':'')+'</div>';
 }
-function ptCheckHTML(m,pt){
+function ptVarHTML(m,pt){
+  var t=calc(m);if(!t.hasVar)return '';
+  var inc=parseNum(pt.bal.income);
+  if(isNaN(inc)||inc<=0)return '<div class="live info">Vous avez un revenu variable : écrivez ce que vous avez vraiment reçu ce mois-ci, pour que le bilan soit juste.</div>';
+  var d=inc-t.incomePlan;
+  if(d>=10)return '<div class="live ok">🎁 Vous avez reçu '+e0(d)+' de plus que votre montant prudent. Bonne habitude : en mettre une partie de côté (épargne, argent de sécurité) avant de la dépenser.</div>';
+  if(d<=-10)return '<div class="live warn">Vous avez reçu '+e0(-d)+' de moins que votre montant prudent. Regardez si votre budget du mois tient encore.</div>';
+  return '';
+}
+function ptCheckHTML(m,pt){return ptCheckBase(m,pt)+ptVarHTML(m,pt);}
+function ptCheckBase(m,pt){
   var tt=ptTotals(m,pt),s0=parseNum(pt.bal.start),e1=parseNum(pt.bal.end),inc=parseNum(pt.bal.income);
   if(isNaN(s0)||isNaN(e1))return '<div class="live info">Écrivez les deux soldes pour lancer le contrôle.</div>';
   if(isNaN(inc))inc=0;
@@ -1946,7 +1985,7 @@ function viewPoint(){
     '<div class="group pad"><p class="hint" style="margin:0">Regardez le solde de votre compte courant dans l\'appli de votre banque : l\'appli vérifie qu\'il ne manque rien.</p>'+
     '<label>Solde au début du mois (€)<input inputmode="decimal" data-pt="bal:start" value="'+esc(pt.bal.start)+'" placeholder="Ex : 1 850"></label>'+
     '<label>Solde aujourd\'hui (€)<input inputmode="decimal" data-pt="bal:end" value="'+esc(pt.bal.end)+'" placeholder="Ex : 640"></label>'+
-    '<label>Argent reçu ce mois-ci : salaire, etc. (€)<input inputmode="decimal" data-pt="bal:income" value="'+esc(pt.bal.income)+'" placeholder="Ex : 2 900"></label>'+
+    '<label>'+(t.hasVar?'Argent reçu ce mois-ci, revenus variables compris (€)':'Argent reçu ce mois-ci : salaire, etc. (€)')+'<input inputmode="decimal" data-pt="bal:income" value="'+esc(pt.bal.income)+'" placeholder="Ex : 2 900"></label>'+
     '<div id="pt-check">'+ptCheckHTML(m,pt)+'</div>'+
     '<p class="hint">Comptez aussi vos virements vers l\'épargne : ils sortent bien de ce compte. Si votre épargne part d\'un autre compte, ne l\'incluez pas dans les postes « mis de côté ».</p></div>';
   h+='<div class="btns"><button class="btn primary" data-act="ptSave">💾 Enregistrer le point</button></div>';
@@ -1964,7 +2003,8 @@ function pointCard(){
   else if(d>=25){chip='Bientôt la fin du mois';cls='warn';msg='Validez vos postes en quelques gestes : 2 minutes suffisent.';}
   else{chip='Quand vous voulez';msg='Plus besoin de tout noter chaque jour : validez vos postes en fin de mois, ou chaque semaine.';}
   return '<section class="group pad" style="margin-top:12px"><div class="r1"><b>🗓️ Le point du mois</b><span class="chip '+cls+'" style="margin-top:0">'+esc(chip)+'</span></div>'+
-    '<p class="hint" style="margin:6px 0 10px">'+esc(msg)+'</p><button class="btn'+(cls==='ok'?'':' primary')+'" data-act="openPoint" data-m="'+m+'">'+btn+'</button></section>';
+    '<p class="hint" style="margin:6px 0 10px">'+esc(msg)+'</p><button class="btn'+(cls==='ok'?'':' primary')+'" data-act="openPoint" data-m="'+m+'">'+btn+'</button>'+
+    (!S.meta.reminded&&Object.keys(S.points).length?' <button class="btn small" data-act="remindMonth" style="margin-top:8px">🔔 Me le rappeler chaque mois</button>':'')+'</section>';
 }
 function ptSave(){
   var pt=ui.pt;if(!pt)return;
@@ -2084,6 +2124,7 @@ function render(){
     if(fc&&(osig!==ui.osig||Date.now()-(ui.oat||0)<150)){if(osig!==ui.osig)ui.oat=Date.now();fc.classList.add('step-in');}
     ui.osig=osig;return;}
   var r=route(),body;
+  if(location.hash.replace(/^#\/?/,'')==='ajout'){try{history.replaceState(null,'',location.pathname+location.search+'#/');}catch(e){}setTimeout(function(){if(S)expenseSheet();},0);}
   if(r!=='point')ui.pt=null;
   var on=(r==='depenses')?'budget':(r==='simuler')?'epargne':r;
   switch(r){
@@ -2097,10 +2138,10 @@ function render(){
   var enter=sig!==ui.sig||now-(ui.sat||0)<150;if(sig!==ui.sig)ui.sat=now;ui.sig=sig;
   /* Pastille de la barre du bas : part de l'ancien onglet pour glisser vers le nouveau (calcul gardé 150 ms si on redessine deux fois de suite). */
   var idx=-1,k;for(k=0;k<NAV.length;k++)if(NAV[k][0]===on)idx=k;
-  if(!ui.navP||now-ui.navAt>150){
+  if(!ui.navP||now-ui.navAt>150||ui.navIdx!==idx){
     var st=ui.nav,cls='pill',from=st?st.i:Math.max(idx,0),to=idx<0?from:idx;
     if(idx<0)cls+=' off';else{if(!st||st.off)cls+=' fresh';if(st&&st.i!==idx)cls+=' go';}
-    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+'" aria-hidden="true"></i>';ui.navAt=now;
+    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+'" aria-hidden="true"></i>';ui.navAt=now;ui.navIdx=idx;
     ui.nav={i:to,off:idx<0};
   }
   var fab=(r==='home'||r==='budget'||r==='depenses')?'<button class="fab" data-act="addExpense" aria-label="Ajouter une dépense">＋</button>':'';
@@ -2110,6 +2151,122 @@ function render(){
     '<nav class="nav" aria-label="Navigation principale">'+ui.navP+NAV.map(function(n){return '<a href="'+n[3]+'" class="'+(on===n[0]?'on':'')+'"'+(on===n[0]?' aria-current="page"':'')+'><span>'+n[1]+'</span>'+n[2]+'</a>';}).join('')+'</nav>';
   document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,{depenses:'Dépenses',astuces:'Astuces',reglages:'Réglages',simuler:'Et si…',donnees:'Vos données'}[r]||'Accueil'])[2];
   if(r==='reglages')snapStatus();
+}
+
+/* ───────────── v2.9 : routine, frais annuels, répartition ───────────── */
+function catOrder(){
+  var a=S.categories.filter(function(c){return !c.fixed&&!c.save;}),b=S.categories.filter(function(c){return c.fixed||c.save;});
+  return a.concat(b);
+}
+function defaultCat(){
+  if(ui.lastCat&&S.categories.some(function(c){return c.id===ui.lastCat;}))return ui.lastCat;
+  var c=S.categories.filter(function(x){return x.id==='courses';})[0]||catOrder()[0]||S.categories[0];
+  return c.id;
+}
+function expTotal(){return sum(expenseItems().filter(function(e){return !e.pot;}),function(e){return e.amount;});}
+function reserveAnnual(){
+  if(!S.categories.some(function(c){return c.id==='annuels';}))return null;
+  var put=sum(S.expenses.filter(function(e){return e.catId==='annuels'&&!e.pot;}),function(e){return e.amount;});
+  var used=sum(S.expenses.filter(function(e){return e.pot;}),function(e){return e.amount;});
+  return {put:put,used:used,left:put-used};
+}
+function nextCard(){
+  var mt=S.meta;
+  if(!calc(ui.month).incomeList.length&&!S.expenses.length)return '';
+  if(mt.hideGuide)return '';
+  var todo=[];
+  if(mt.quick){
+    var a=S.assets;
+    if(!(a.cash||a.savings||a.home||a.goods||a.other)&&!S.investments.length&&!S.debts.length)todo.push('<li>💎 <button type="button" class="lk" data-act="goRichesse">Ce que vous possédez et ce que vous devez</button></li>');
+    if(S.safety.monthly<=0&&S.safety.saved<=0)todo.push('<li>🛟 <a href="#/epargne">Votre argent de sécurité</a></li>');
+    if(!S.goals.length)todo.push('<li>🎯 <a href="#/epargne">Un premier projet</a></li>');
+  }
+  var guide=daysSince(mt.created)<=14;
+  if(!guide&&!todo.length)return '';
+  var h='<section class="group pad guide" id="guide" style="margin-top:12px">';
+  if(guide)h+='<div class="r1"><b>👋 Comment ça marche</b></div><ul class="gl">'+
+    '<li><span>＋</span><div><b>Un achat à noter ?</b> Le bouton ＋ en bas à droite : 5 secondes.</div></li>'+
+    '<li><span>✅</span><div><b>Fin de mois ?</b> Le <a href="#/point">Point</a> : validez vos postes d\'un geste, 2 minutes.</div></li>'+
+    '<li><span>📊</span><div><b>Envie de comprendre ?</b> Le <a href="#/bilan">Bilan</a> montre où va votre argent.</div></li></ul>';
+  if(todo.length)h+='<p class="hint" style="margin:'+(guide?'12px':'0')+' 0 4px"><b>Pour aller plus loin, quand vous voulez :</b></p><ul class="gl todo">'+todo.join('')+'</ul>';
+  return h+'<div class="btns"><button class="btn small" data-act="hideGuide">Compris, masquer</button></div></section>';
+}
+function splitCard(t){
+  var base=t.incomePlan;if(!(base>0))return '';
+  var n=0,w=0,sv=0;
+  S.categories.forEach(function(c){var p=t.pl[c.id]||0;if(c.save)sv+=p;else if(c.need)n+=p;else w+=p;});
+  if(n+w+sv<=0)return '';
+  var row=function(ic,l,sub,v,rep){var pc=Math.round(v/base*100);return '<div style="margin-top:12px"><div class="r1"><span><b>'+ic+' '+l+'</b><span class="muted" style="display:block;font-size:12.5px;font-weight:400">'+sub+'</span></span><span class="num small nw">'+pc+'\u00a0% <span class="muted">· repère '+rep+'\u00a0%</span></span></div><div class="bar"><i class="info" style="width:'+Math.min(100,pc)+'%"></i></div></div>';};
+  return '<div class="sec"><h2>Ma répartition</h2></div><div class="group pad" id="split" style="padding-top:2px">'+
+    row('🏠','Besoins','logement, courses, transport, santé…',n,50)+row('🎬','Envies','sorties, shopping, abonnements…',w,30)+row('🐷','Mis de côté','épargne, placements',sv,20)+
+    '<p class="hint">Un repère courant, pas une règle : si votre loyer est élevé, 60 / 20 / 20 est fréquent. Le plus important est de mettre de côté un peu chaque mois, de façon régulière.</p></div>';
+}
+function annualCard(m,t){
+  var tot=sum(S.annual,function(x){return x.amount;}),mo=tot/12;
+  var h='<div class="sec"><h2>Frais qui tombent une fois par an</h2><button class="btn small" data-act="addAnnual">+ Ajouter</button></div>'+
+    '<p class="hint" style="margin:0 0 8px">Assurance, impôts, vacances, réparations… Mettez un peu de côté chaque mois pour ne pas être surpris le jour J.</p><div class="group" id="annual">';
+  if(!S.annual.length)h+='<div class="empty"><b>Rien pour le moment</b>Ajoutez une dépense qui tombe une fois par an : l\'appli calcule combien mettre de côté chaque mois.</div>';
+  h+=S.annual.map(function(x){return '<button class="row" data-act="editAnnual" data-id="'+esc(x.id)+'"><span class="ico">🗓️</span><span class="grow"><b>'+esc(x.name||'Frais annuel')+'</b><span class="sub" style="display:block">≈ '+e0(x.amount/12)+' par mois</span></span><span class="amt num">'+e0(x.amount)+' <small class="muted">/ an</small></span></button>';}).join('');
+  if(!S.annual.length)return h+'</div>';
+  h+='<div class="total"><span>À mettre de côté chaque mois</span><b class="num">'+e0(mo)+'</b></div></div>';
+  var cur=t.pl.annuels||0,rs=reserveAnnual();
+  if(Math.abs(cur-mo)>0.5)h+='<div class="btns"><button class="btn primary" data-act="annualApply">➕ Mettre '+e0(mo)+' par mois dans mon budget</button></div><p class="hint">Cela vaut à partir de '+esc(monthLabel(m).toLowerCase())+' et réduit d\'autant ce qu\'il vous reste à répartir.</p>';
+  else h+='<div class="live ok">✅ Ces '+e0(mo)+' par mois sont déjà dans votre budget (ligne « Frais annuels »).</div>';
+  if(rs)h+='<p class="hint">Réserve estimée : <b class="num">'+e0(rs.left)+'</b> ('+e0(rs.put)+' mis de côté, '+e0(rs.used)+' déjà utilisés). Quand une facture arrive, notez-la avec ＋ en cochant « payé avec mes provisions ».</p>';
+  return h;
+}
+function annualSheet(id){
+  var x=id?S.annual.filter(function(a){return a.id===id;})[0]:null;
+  openSheet(x?'Modifier le frais annuel':'Nouveau frais annuel',
+    '<label>De quoi s\'agit-il ?<input name="name" placeholder="Ex : Assurance auto" value="'+(x?esc(x.name):'')+'" autofocus></label>'+
+    '<label>Montant par an (€)<input name="amount" inputmode="decimal" placeholder="0" value="'+(x?esc(num(x.amount)):'')+'"></label>'+
+    '<p class="hint">💡 L\'appli divise par 12 pour vous dire combien mettre de côté chaque mois.</p>'+
+    '<div class="btns">'+delBtn('annual',x&&x.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var a=needNum(d.amount,'Montant');if(a===null)return false;
+      var name=(d.name||'').trim()||'Frais annuel';
+      if(x){x.name=name;x.amount=a;}else S.annual.push({id:uid(),name:name,amount:a});
+      done('Frais annuel enregistré ✅');
+    });
+}
+/* Rappels : un petit fichier calendrier (.ics) créé sur l'appareil. Rien n'est envoyé nulle part. */
+function icsEsc(t){return String(t).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
+function icsFold(l){var o='';while(l.length>72){o+=l.slice(0,72)+'\r\n ';l=l.slice(72);}return o+l;}
+function icsStamp(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';}
+function icsText(kind){
+  var now=new Date(),d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),19,0,0),rule,sm,ds;
+  if(kind==='week'){
+    d.setDate(d.getDate()+((7-d.getDay())%7));if(d<=now)d.setDate(d.getDate()+7);
+    rule='FREQ=WEEKLY;BYDAY=SU';sm='OSM Finance : le point de la semaine (2 min)';
+    ds='Ouvrez OSM Finance et validez vos postes en quelques gestes : « comme prévu » ou le montant exact.';
+  }else{
+    d=new Date(now.getFullYear(),now.getMonth()+1,0,19,0,0);if(d<=now)d=new Date(now.getFullYear(),now.getMonth()+2,0,19,0,0);
+    rule='FREQ=MONTHLY;BYMONTHDAY=-1';sm='OSM Finance : le point du mois (2 min)';
+    ds='Ouvrez OSM Finance, faites le point du mois, puis une sauvegarde (Réglages > Mes données) : 2 minutes en tout.';
+  }
+  var end=new Date(d.getTime()+15*60000),url=location.href.split('#')[0]+'#/point';
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OSM Finance//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:osmfinance-'+kind+'-'+uid()+'@osmfinance','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'),
+    'DTSTART:'+icsStamp(d),'DTEND:'+icsStamp(end),'RRULE:'+rule,'SUMMARY:'+icsEsc(sm),'DESCRIPTION:'+icsEsc(ds),'URL:'+url,
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sm),'END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return L.map(icsFold).join('\r\n')+'\r\n';
+}
+function remind(kind){
+  var text=icsText(kind),name='osm-finance-rappel-'+(kind==='week'?'dimanche':'fin-de-mois')+'.ics';
+  var ok=function(){S.meta.reminded=true;save();render();toast('Rappel prêt 🔔 Ouvrez le fichier pour l\'ajouter à votre calendrier');};
+  try{
+    if(navigator.canShare&&window.matchMedia&&matchMedia('(pointer: coarse)').matches){
+      var f=new File([text],name,{type:'text/calendar'});
+      if(navigator.canShare({files:[f]})){
+        navigator.share({files:[f],title:'Rappel OSM Finance'}).then(ok).catch(function(e){
+          if(e&&e.name==='AbortError')return;
+          download(name,'text/calendar;charset=utf-8',text);ok();
+        });
+        return;
+      }
+    }
+  }catch(e){}
+  download(name,'text/calendar;charset=utf-8',text);ok();
 }
 
 /* ───────────── Formulaires (feuilles) ───────────── */
@@ -2140,12 +2297,17 @@ function done(msg){save();render();toast(msg);}
 
 function expenseSheet(id){
   var e=id?S.expenses.filter(function(x){return x.id===id;})[0]:null;
-  var sel=e?e.catId:(ui.lastCat&&S.categories.some(function(c){return c.id===ui.lastCat;})?ui.lastCat:S.categories[0].id);
+  var sel=e?e.catId:defaultCat(),ord=catOrder();
+  if(!S.categories.some(function(c){return c.id===sel;}))sel=defaultCat();
+  var hasPot=S.categories.some(function(c){return c.id==='annuels';});
   openSheet(e?'Modifier la dépense':'Nouvelle dépense',
     '<label>Montant (€)<input name="amount" inputmode="decimal" placeholder="0,00" value="'+(e?esc(num(e.amount)):'')+'" autofocus></label>'+
     '<label>Quoi ? (ce que vous avez acheté)<input name="label" placeholder="Ex : courses au supermarché" value="'+(e?esc(e.label):'')+'"></label>'+
-    '<label>Catégorie<select name="catId">'+S.categories.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.icon)+' '+esc(c.name)+'</option>';}).join('')+'</select></label>'+
+    '<div class="fgrp"><span class="fl" id="cat-l">Catégorie</span><div class="catpick" role="radiogroup" aria-labelledby="cat-l">'+
+    ord.map(function(c){var on=c.id===sel;return '<button type="button" class="cpk'+(on?' on':'')+'" role="radio" aria-checked="'+on+'" data-act="pickCat" data-id="'+esc(c.id)+'">'+esc(c.icon)+' '+esc(c.name)+'</button>';}).join('')+'</div>'+
+    '<select name="catId" class="vh" tabindex="-1" aria-hidden="true">'+ord.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.icon)+' '+esc(c.name)+'</option>';}).join('')+'</select></div>'+
     '<label>Date<input type="date" name="date" value="'+(e?e.date:todayISO())+'"></label>'+
+    (hasPot?'<label class="check"><input type="checkbox" name="pot" value="1"'+(e&&e.pot?' checked':'')+'> 🗓️ Payé avec mes provisions pour frais annuels (ne pèse pas sur le budget du mois)</label>':'')+
     (e?'':'<p class="hint">📷 Scanner un ticket de caisse : bientôt disponible.</p>')+
     '<div class="btns">'+delBtn('expense',e&&e.id)+(e?'':'<button class="btn" type="submit" data-again="1">Enregistrer et en ajouter une autre</button>')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
     function(d){
@@ -2154,8 +2316,8 @@ function expenseSheet(id){
       var cat=S.categories.filter(function(c){return c.id===d.catId;})[0]||S.categories[0];
       ui.lastCat=cat.id;
       var label=(d.label||'').trim()||cat.name;
-      if(e){e.amount=a;e.label=label;e.catId=cat.id;e.date=d.date;}
-      else S.expenses.push({id:uid(),date:d.date,label:label,catId:cat.id,amount:a});
+      if(e){e.amount=a;e.label=label;e.catId=cat.id;e.date=d.date;if(d.pot)e.pot=true;else delete e.pot;}
+      else{var ne={id:uid(),date:d.date,label:label,catId:cat.id,amount:a};if(d.pot)ne.pot=true;S.expenses.push(ne);}
       var note=d.date.slice(0,7)!==ui.month?' (ajoutée à '+monthLabel(d.date.slice(0,7)).toLowerCase()+')':'';
       done('Dépense enregistrée ✅'+note);
     });
@@ -2166,6 +2328,8 @@ function incomeSheet(id){
   openSheet(i?'Modifier le revenu':'Nouveau revenu',
     '<label>D\'où vient l\'argent ?<input name="label" placeholder="Ex : Salaire (après impôts)" value="'+(i?esc(i.label):'')+'" autofocus></label>'+
     '<label>Montant par mois (€)<input name="amount" inputmode="decimal" placeholder="0" value="'+(i?esc(num(i.amount)):'')+'"></label>'+
+    '<label class="check"><input type="checkbox" name="variable" value="1"'+(i&&i.variable?' checked':'')+'> Ce revenu varie d\'un mois à l\'autre (indépendant, intérim, commissions…)</label>'+
+    '<p class="hint">Si ça varie, indiquez ci-dessus le montant que vous êtes presque sûr de recevoir chaque mois (le plus bas). Au « Point du mois », vous écrirez ce que vous avez vraiment reçu : le bilan en tiendra compte.</p>'+
     '<p class="hint">🗓️ Ce changement vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>'+
     '<div class="btns">'+delBtn('income',i&&i.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>',
     function(d){
@@ -2173,7 +2337,8 @@ function incomeSheet(id){
       var label=(d.label||'').trim()||'Revenu';
       editPlan(m,function(p){
         var t=id?p.income.filter(function(x){return x.id===id;})[0]:null;
-        if(t){t.label=label;t.amount=a;}else p.income.push({id:uid(),label:label,amount:a});
+        if(t){t.label=label;t.amount=a;if(d.variable)t.variable=true;else delete t.variable;}
+        else{var ni={id:uid(),label:label,amount:a};if(d.variable)ni.variable=true;p.income.push(ni);}
       });
       done('Revenu enregistré ✅');
     });
@@ -2189,6 +2354,7 @@ function catSheet(id){
     '<p class="hint">🗓️ Le montant prévu vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>'+
     '<label class="check"><input type="checkbox" name="save" value="1"'+(c&&c.save?' checked':'')+'> C\'est de l\'argent mis de côté (épargne ou placement)</label>'+
     '<label class="check"><input type="checkbox" name="fixed" value="1"'+(c&&c.fixed?' checked':'')+'> Même montant chaque mois (loyer, abonnements…)</label>'+
+    '<label class="check"><input type="checkbox" name="need" value="1"'+(c&&c.need?' checked':'')+'> C\'est un besoin, pas une envie (logement, courses, santé, transport…)</label>'+
     '<p class="hint">Un poste fixe est compté dès le début du mois dans « Budget restant », et déjà validé dans le point du mois.</p>'+
     '<p class="hint">Si vous renommez une catégorie, vos anciennes dépenses suivent automatiquement.'+(c&&c.id==='autre'?' La catégorie « Autre » ne peut pas être supprimée : elle reçoit les dépenses sans catégorie.':'')+'</p>'+
     '<div class="btns">'+(c&&c.id!=='autre'?delBtn('cat',c.id):'')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
@@ -2196,8 +2362,8 @@ function catSheet(id){
       var name=(d.name||'').trim();if(!name){toast('Donnez un nom à la catégorie');return false;}
       var p=optNum(d.planned),icon=(d.icon||'').trim()||'🏷️';
       var cid;
-      if(c){c.name=name;c.icon=icon;c.save=!!d.save;c.fixed=!!d.fixed;cid=c.id;}
-      else{cid=uid();S.categories.splice(Math.max(0,S.categories.length-1),0,{id:cid,icon:icon,name:name,save:!!d.save,fixed:!!d.fixed});}
+      if(c){c.name=name;c.icon=icon;c.save=!!d.save;c.fixed=!!d.fixed;c.need=!d.save&&!!d.need;cid=c.id;}
+      else{cid=uid();S.categories.splice(Math.max(0,S.categories.length-1),0,{id:cid,icon:icon,name:name,save:!!d.save,fixed:!!d.fixed,need:!d.save&&!!d.need});}
       editPlan(m,function(pl){pl.planned[cid]=p;});
       done('Catégorie enregistrée ✅');
     });
@@ -2475,11 +2641,27 @@ var A={
   goMonth:function(d){ui.month=d.m;ui.filter='';ui.search='';location.hash='#/depenses';},
   filterCat:function(d){ui.filter=d.id||'';render();},
   closeSheet:function(){closeSheet();},
+  pickCat:function(d){
+    var f=$('#sheet-form');if(!f)return;
+    var sl=f.elements.namedItem('catId');if(sl)sl.value=d.id;
+    f.querySelectorAll('.cpk').forEach(function(b){var on=b.dataset.id===d.id;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
+  },
+  addAnnual:function(){annualSheet();},editAnnual:function(d){annualSheet(d.id);},
+  annualApply:function(){
+    var mo=sum(S.annual,function(x){return x.amount;})/12;
+    if(!S.categories.some(function(c){return c.id==='annuels';}))S.categories.splice(Math.max(0,S.categories.length-1),0,{id:'annuels',icon:'🗓️',name:'Frais annuels',save:true,fixed:true,need:false});
+    editPlan(ui.month,function(p){p.planned.annuels=Math.round(mo*100)/100;});
+    done('Ajouté à votre budget ✅');
+  },
+  hideGuide:function(){S.meta.hideGuide=true;save();render();},
+  goRichesse:function(){ui.seg='richesse';location.hash='#/patrimoine';render();},
+  remindWeek:function(){remind('week');},remindMonth:function(){remind('month');},
+  wizQuick:function(){var o=ui.onb;if(!wizRead(true))return;o.quick=true;wizGo(WN);},
   delItem:function(d){
     var k=d.kind,id=d.id;
     if(!confirm('Supprimer cet élément ? Cette action est définitive.'))return;
     var rm=function(arr){var i=arr.findIndex(function(x){return x.id===id;});if(i>=0)arr.splice(i,1);};
-    if(k==='expense')rm(S.expenses);else if(k==='goal')rm(S.goals);
+    if(k==='expense')rm(S.expenses);else if(k==='goal')rm(S.goals);else if(k==='annual')rm(S.annual);
     else if(k==='income')editPlan(ui.month,function(p){rm(p.income);});
     else if(k==='inv')rm(S.investments);else if(k==='debt')rm(S.debts);
     else if(k==='cat'){S.expenses.forEach(function(e){if(e.catId===id)e.catId='autre';});rm(S.categories);
@@ -2504,7 +2686,7 @@ var A={
   wizStart:function(){ui.onb.mode='wizard';wizGo(ui.onb.step||0);},
   wizBack:function(){
     var o=ui.onb;
-    if(o.step>=WN){wizGo(WN-1);return;}
+    if(o.step>=WN){var qk=o.quick;o.quick=false;wizGo(qk?4:WN-1);return;}
     wizRead(false);
     if(o.step<=0){o.mode='intro';draftSave();render();window.scrollTo(0,0);return;}
     wizGo(o.step-1);
@@ -2512,7 +2694,7 @@ var A={
   wizSkip:function(){var o=ui.onb;wizRead(false);wizGo(Math.min(WN,o.step+1));},
   wizNext:function(){var o=ui.onb;if(!wizRead(true))return;wizGo(Math.min(WN,o.step+1));},
   wizFinish:function(){
-    S=buildFromAnswers(ui.onb.a);save();persistAsk();clearDraft();
+    S=buildFromAnswers(ui.onb.a);if(ui.onb.quick)S.meta.quick=true;save();persistAsk();clearDraft();
     ui.onb=newOnb();ui.month=curMonth();location.hash='#/';render();window.scrollTo(0,0);
     toast('Votre tableau de bord est prêt 🎉');
   },
@@ -2602,7 +2784,7 @@ document.addEventListener('input',function(e){
   if(e.target&&e.target.id==='search'){
     ui.search=e.target.value;
     var l=$('#exp-list');if(l)l.innerHTML=expenseListHTML();
-    var tt=$('#exp-total');if(tt)tt.textContent=e2(sum(expenseItems(),function(x){return x.amount;}));
+    var tt=$('#exp-total');if(tt)tt.textContent=e2(expTotal());
   }
 });
 document.addEventListener('change',function(e){
