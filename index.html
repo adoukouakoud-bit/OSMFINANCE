@@ -423,8 +423,7 @@ dl.lex{display:grid;gap:8px}dl.lex dt{font-weight:700}dl.lex dd{margin:0 0 4px;c
 /* Fond vivant : trois halos aux couleurs du logo, que le verre laisse deviner en les floutant */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(62vmax 48vmax at 6% -8%,var(--amb-a),transparent 64%),radial-gradient(58vmax 46vmax at 104% 6%,var(--amb-b),transparent 64%),radial-gradient(64vmax 52vmax at 72% 112%,var(--amb-c),transparent 64%);
-  animation:drift 30s ease-in-out infinite alternate}
-@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-2.5%,2%,0) scale(1.1)}}
+  }
 
 /* Verre : barre du haut, barre du bas, feuilles, notification, carte principale */
 .top,.nav,.sheet,.toast,.hero{-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
@@ -438,25 +437,18 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .nav a.on::after{display:none}
 .nav a span{transition:transform .45s var(--spring),filter .3s,opacity .3s}
 .nav a.on span{transform:translateY(-1px) scale(1.14)}
-/* pastille de verre liquide : teintée de la couleur de l'onglet, elle glisse (et s'étire un instant) vers l'onglet choisi */
-.nav .pill{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:24px;pointer-events:none;overflow:hidden;
+/* pastille de verre liquide : seule la position (transform) et l'opacité bougent, donc rien n'est repeint pendant le glissement */
+.nav .pill{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);pointer-events:none;
+  transform:translateX(calc(var(--i,0)*100%));transition:opacity .3s;will-change:transform}
+.nav .pill.off{opacity:0}
+.nav .blob{position:absolute;inset:0;display:block;text-decoration:none;will-change:transform}
+.nav .g{position:absolute;inset:0;border-radius:24px;opacity:0;transition:opacity .35s;
   background-color:rgba(var(--pk),var(--pa));
   background-image:linear-gradient(180deg,var(--pgl),rgba(255,255,255,0) 62%),radial-gradient(90% 70% at 50% 118%,rgba(var(--pk),var(--pb)),transparent 72%);
   border:1px solid var(--pedge);
-  box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pk),var(--pin)),0 7px 18px rgba(var(--pk),var(--psh)),0 1px 3px rgba(0,0,0,.08);
-  transform:translateX(calc(var(--i)*100%))}
-.nav .pill::before{content:"";position:absolute;left:16%;right:16%;top:3px;height:32%;border-radius:50%/64%;background:linear-gradient(180deg,var(--pspec),rgba(255,255,255,0))}
-.nav .pill.off{opacity:0}
-.nav .pill.go{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both}
-.nav .pill.fresh{animation:pillfade .4s ease-out both}
-.nav .pill.go.fresh{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both,pillfade .35s ease-out both}
-@keyframes pillgo{
-  0%{transform:translateX(calc(var(--from)*100%)) scale(1,1);background-color:rgba(var(--pkf),var(--pa));
-    box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pkf),var(--pin)),0 7px 18px rgba(var(--pkf),var(--psh)),0 1px 3px rgba(0,0,0,.08)}
-  42%{transform:translateX(calc((var(--from) + var(--i))*50%)) scale(1.24,.9)}
-  100%{transform:translateX(calc(var(--i)*100%)) scale(1,1);background-color:rgba(var(--pk),var(--pa));
-    box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pk),var(--pin)),0 7px 18px rgba(var(--pk),var(--psh)),0 1px 3px rgba(0,0,0,.08)}}
-@keyframes pillfade{from{opacity:0}to{opacity:1}}
+  box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pk),var(--pin)),0 7px 18px rgba(var(--pk),var(--psh)),0 1px 3px rgba(0,0,0,.08)}
+.nav .g.on{opacity:1}
+.nav .g::before{content:"";position:absolute;left:16%;right:16%;top:3px;height:32%;border-radius:50%/64%;background:linear-gradient(180deg,var(--pspec),rgba(255,255,255,0))}
 .sheet{background-color:var(--sheet-bg);background-image:var(--sheen);border:1px solid var(--glass-line);border-bottom:0;border-radius:28px 28px 0 0;
   box-shadow:inset 0 1px 0 var(--glass-hi),0 -12px 40px rgba(10,30,80,.22);animation:sheetin .5s var(--ease) backwards}
 .sheet{overflow:hidden;display:flex;flex-direction:column;padding:0}
@@ -504,14 +496,14 @@ button.col:active{transform:scale(.94);transition-duration:.08s}
 }
 
 /* Entrée des pages : les blocs montent l'un après l'autre, les jauges se remplissent */
-@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes growx{from{transform:scaleX(0)}to{transform:none}}
 @keyframes growy{from{transform:scaleY(0)}to{transform:none}}
 @keyframes spinin{from{opacity:0;transform:rotate(-70deg) scale(.86)}to{opacity:1;transform:none}}
-.main.enter>*,#app>.step-in{animation:rise .5s var(--ease) backwards}
-.main.enter>:nth-child(2){animation-delay:.045s}.main.enter>:nth-child(3){animation-delay:.09s}.main.enter>:nth-child(4){animation-delay:.135s}
-.main.enter>:nth-child(5){animation-delay:.18s}.main.enter>:nth-child(6){animation-delay:.22s}.main.enter>:nth-child(7){animation-delay:.26s}
-.main.enter>:nth-child(n+8){animation-delay:.3s}
+.main.enter>*,#app>.step-in{animation:rise .4s var(--ease) backwards}
+.main.enter>:nth-child(2){animation-delay:.03s}.main.enter>:nth-child(3){animation-delay:.06s}.main.enter>:nth-child(4){animation-delay:.09s}
+.main.enter>:nth-child(5){animation-delay:.12s}.main.enter>:nth-child(6){animation-delay:.15s}.main.enter>:nth-child(7){animation-delay:.18s}
+.main.enter>:nth-child(n+8){animation-delay:.2s}
 .main.enter .bar i{transform-origin:0 50%;animation:growx .95s var(--ease) .15s backwards}
 .main.enter .col .stack i,.main.enter .pair i{transform-origin:50% 100%;animation:growy .85s var(--ease) .12s backwards}
 .main.enter .donut svg{animation:spinin 1s var(--ease) backwards}
@@ -519,7 +511,8 @@ button.col:active{transform:scale(.94);transition-duration:.08s}
 @media (max-width:360px){
   .nav{left:4px;right:4px;padding:4px 2px;border-radius:26px}
   .nav a{font-size:10px;letter-spacing:-.2px}
-  .nav .pill{left:2px;top:4px;bottom:4px;width:calc((100% - 4px)/6);border-radius:22px}
+  .nav .pill{left:2px;top:4px;bottom:4px;width:calc((100% - 4px)/6)}
+  .nav .g{border-radius:22px}
 }
 @media (min-width:900px){
   .nav{left:0;right:auto;bottom:auto;top:62px;max-width:none;margin:0;border-radius:0 24px 24px 0;border-left:0;padding:14px 10px 10px}
@@ -1565,7 +1558,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9.1</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9.2</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -2159,7 +2152,7 @@ function route(){var h=location.hash.replace(/^#\/?/,'');return ROUTES.indexOf(h
 function render(){
   var app=$('#app');
   if(!S||ui.onb.replay){
-    app.innerHTML=viewOnboarding();document.title='OSM Finance — Bienvenue';afterOnb();
+    app.innerHTML=viewOnboarding();document.title='OSM Finance — Bienvenue';afterOnb();if(ui.navEl){ui.navEl.hidden=true;}
     var osig=ui.onb.mode+'|'+(ui.onb.step||0),fc=app.firstElementChild;
     if(fc&&(osig!==ui.osig||Date.now()-(ui.oat||0)<150)){if(osig!==ui.osig)ui.oat=Date.now();fc.classList.add('step-in');}
     ui.osig=osig;return;}
@@ -2176,21 +2169,40 @@ function render(){
   /* Animation d'entrée : seulement quand on change de page, d'onglet ou de mois (pas à chaque enregistrement). */
   var sig=r+'|'+(/^(home|budget|depenses|point)$/.test(r)?ui.month:'')+(r==='patrimoine'?ui.seg:'')+(r==='bilan'?ui.bilan.tab+ui.bilan.mode:'')+(r==='simuler'&&ui.sim?ui.sim.tab:''),now=Date.now();
   var enter=sig!==ui.sig||now-(ui.sat||0)<150;if(sig!==ui.sig)ui.sat=now;ui.sig=sig;
-  /* Pastille de la barre du bas : part de l'ancien onglet pour glisser vers le nouveau (calcul gardé 150 ms si on redessine deux fois de suite). */
-  var idx=-1,k;for(k=0;k<NAV.length;k++)if(NAV[k][0]===on)idx=k;
-  if(!ui.navP||now-ui.navAt>150||ui.navIdx!==idx){
-    var st=ui.nav,cls='pill',from=st?st.i:Math.max(idx,0),to=idx<0?from:idx;
-    if(idx<0)cls+=' off';else{if(!st||st.off)cls+=' fresh';if(st&&st.i!==idx)cls+=' go';}
-    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+';--pk:var(--k'+to+');--pkf:var(--k'+from+')" aria-hidden="true"></i>';ui.navAt=now;ui.navIdx=idx;
-    ui.nav={i:to,off:idx<0};
-  }
   var fab=(r==='home'||r==='budget'||r==='depenses')?'<button class="fab" data-act="addExpense" aria-label="Ajouter une dépense">＋</button>':'';
   app.innerHTML='<div class="shell"><header class="top"><a class="brand" href="#/" aria-label="OSM Finance, retour à l\'accueil">'+logo('brandlogo')+'</a><div class="sp"></div>'+
     themeBtn('ibtn')+'<a class="ibtn'+(r==='astuces'?' on':'')+'" href="#/astuces" aria-label="Astuces">💡</a><a class="ibtn'+(r==='reglages'?' on':'')+'" href="#/reglages" aria-label="Réglages et aide">⚙️</a></header>'+
-    '<main class="main'+(enter?' enter':'')+'">'+body+'</main>'+fab+'</div>'+
-    '<nav class="nav" aria-label="Navigation principale">'+ui.navP+NAV.map(function(n){return '<a href="'+n[3]+'" class="'+(on===n[0]?'on':'')+'"'+(on===n[0]?' aria-current="page"':'')+'><span>'+n[1]+'</span>'+n[2]+'</a>';}).join('')+'</nav>';
+    '<main class="main'+(enter?' enter':'')+'">'+body+'</main>'+fab+'</div>';
+  syncNav(on);
   document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,{depenses:'Dépenses',astuces:'Astuces',reglages:'Réglages',simuler:'Et si…',donnees:'Vos données'}[r]||'Accueil'])[2];
   if(r==='reglages')snapStatus();
+}
+
+/* La barre du bas n'est créée qu'une fois : on la remet en place à chaque affichage et on déplace seulement la pastille (rien n'est redessiné, donc ça reste fluide). */
+function navBar(){
+  if(ui.navEl)return ui.navEl;
+  var n=document.createElement('nav'),g='',k;
+  n.className='nav';n.setAttribute('aria-label','Navigation principale');
+  for(k=0;k<NAV.length;k++)g+='<b class="g" style="--pk:var(--k'+k+')"></b>';
+  n.innerHTML='<i class="pill off" aria-hidden="true"><u class="blob">'+g+'</u></i>'+NAV.map(function(x){return '<a href="'+x[3]+'"><span>'+x[1]+'</span>'+x[2]+'</a>';}).join('');
+  ui.navEl=n;ui.navIdx=-1;return n;
+}
+function syncNav(on){
+  var n=navBar(),idx=-1,k,pill=n.querySelector('.pill'),blob=pill.firstChild,links=n.querySelectorAll('a'),gs=blob.children,was=ui.navIdx;
+  if(!n.parentNode)document.body.appendChild(n);
+  if(n.hidden){n.hidden=false;was=-1;}
+  for(k=0;k<NAV.length;k++)if(NAV[k][0]===on)idx=k;
+  for(k=0;k<links.length;k++){var a=links[k],is=(k===idx);a.classList.toggle('on',is);if(is)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  for(k=0;k<gs.length;k++)gs[k].classList.toggle('on',k===idx);
+  if(idx<0){pill.classList.add('off');ui.navIdx=-1;return;}
+  if(was===idx){pill.classList.remove('off');return;}
+  pill.style.setProperty('--i',idx);pill.classList.remove('off');
+  /* glissement + étirement : animations de position et de taille seulement, calculées par la carte graphique */
+  if(was>=0&&pill.animate){
+    pill.animate([{transform:'translateX('+was*100+'%)'},{transform:'translateX('+idx*100+'%)'}],{duration:550,easing:'cubic-bezier(.3,1.28,.45,1)'});
+    blob.animate([{transform:'scale(1,1)'},{transform:'scale(1.22,.9)',offset:.4},{transform:'scale(1,1)'}],{duration:550,easing:'cubic-bezier(.3,1.2,.45,1)'});
+  }
+  ui.navIdx=idx;
 }
 
 /* ───────────── v2.9 : routine, frais annuels, répartition ───────────── */
@@ -2847,6 +2859,17 @@ window.addEventListener('resize',function(){
   if(ui.onb.mode==='tour'&&(!S||ui.onb.replay)){var sl=$('.slides');if(sl)sl.scrollLeft=ui.onb.slide*sl.clientWidth;}
 });
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
+/* Barre du bas : au toucher, la pastille démarre tout de suite ; la page se dessine à l'image suivante (sinon le dessin de la page bloque l'écran avant que la pastille ne bouge). */
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('.nav a');
+  if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!S||ui.onb.replay)return;
+  var href=a.getAttribute('href'),cur=location.hash||'#/',k,key=null;
+  if(!href||href===cur)return;
+  for(k=0;k<NAV.length;k++)if(NAV[k][3]===href)key=NAV[k][0];
+  if(!key)return;
+  e.preventDefault();ui.navGo=href;syncNav(key);
+  requestAnimationFrame(function(){setTimeout(function(){if(ui.navGo===href){ui.navGo=null;location.hash=href;}},0);});
+});
 document.addEventListener('touchstart',function(){},{passive:true});
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;});
 
