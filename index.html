@@ -246,7 +246,7 @@ button.col:active .stack{outline:2px solid var(--accent)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;text-decoration:none;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:-.1px;min-width:0}
 @media (min-width:420px){.nav a{font-size:11px}}
-.nav a span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.7}
+.nav a span{font-size:22px;line-height:1.1}
 .nav a.on{color:var(--link)}
 .nav a.on span{filter:none;opacity:1}
 .nav a.on::after{content:"";width:22px;height:3px;border-radius:3px;background:var(--accent);margin-top:2px}
@@ -438,17 +438,24 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .nav a.on::after{display:none}
 .nav a span{transition:transform .45s var(--spring),filter .3s,opacity .3s}
 .nav a.on span{transform:translateY(-1px) scale(1.14)}
-/* pastille de verre qui glisse (et s'étire un instant) vers l'onglet choisi */
-.nav .pill{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:24px;pointer-events:none;
-  background-image:var(--pill);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--pill-sh);transform:translateX(calc(var(--i)*100%))}
+/* pastille de verre liquide : teintée de la couleur de l'onglet, elle glisse (et s'étire un instant) vers l'onglet choisi */
+.nav .pill{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:24px;pointer-events:none;overflow:hidden;
+  background-color:rgba(var(--pk),var(--pa));
+  background-image:linear-gradient(180deg,var(--pgl),rgba(255,255,255,0) 62%),radial-gradient(90% 70% at 50% 118%,rgba(var(--pk),var(--pb)),transparent 72%);
+  border:1px solid var(--pedge);
+  box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pk),var(--pin)),0 7px 18px rgba(var(--pk),var(--psh)),0 1px 3px rgba(0,0,0,.08);
+  transform:translateX(calc(var(--i)*100%))}
+.nav .pill::before{content:"";position:absolute;left:16%;right:16%;top:3px;height:32%;border-radius:50%/64%;background:linear-gradient(180deg,var(--pspec),rgba(255,255,255,0))}
 .nav .pill.off{opacity:0}
 .nav .pill.go{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both}
 .nav .pill.fresh{animation:pillfade .4s ease-out both}
 .nav .pill.go.fresh{animation:pillgo .55s cubic-bezier(.3,1.2,.45,1) both,pillfade .35s ease-out both}
 @keyframes pillgo{
-  0%{transform:translateX(calc(var(--from)*100%)) scale(1,1)}
+  0%{transform:translateX(calc(var(--from)*100%)) scale(1,1);background-color:rgba(var(--pkf),var(--pa));
+    box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pkf),var(--pin)),0 7px 18px rgba(var(--pkf),var(--psh)),0 1px 3px rgba(0,0,0,.08)}
   42%{transform:translateX(calc((var(--from) + var(--i))*50%)) scale(1.24,.9)}
-  100%{transform:translateX(calc(var(--i)*100%)) scale(1,1)}}
+  100%{transform:translateX(calc(var(--i)*100%)) scale(1,1);background-color:rgba(var(--pk),var(--pa));
+    box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -2px 7px rgba(var(--pk),var(--pin)),0 7px 18px rgba(var(--pk),var(--psh)),0 1px 3px rgba(0,0,0,.08)}}
 @keyframes pillfade{from{opacity:0}to{opacity:1}}
 .sheet{background-color:var(--sheet-bg);background-image:var(--sheen);border:1px solid var(--glass-line);border-bottom:0;border-radius:28px 28px 0 0;
   box-shadow:inset 0 1px 0 var(--glass-hi),0 -12px 40px rgba(10,30,80,.22);animation:sheetin .5s var(--ease) backwards}
@@ -549,6 +556,39 @@ button.col:active{transform:scale(.94);transition-duration:.08s}
 .gl.todo li{display:block}
 button.lk{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;font:inherit;cursor:pointer;text-align:left}
 .guide .btns{margin-top:12px}
+
+/* ───── v2.9.1 : une couleur par onglet + pastille de verre teintée ───── */
+:root{
+  --k0:0,74,173;--k1:217,119,6;--k2:22,163,74;--k3:109,76,230;--k4:219,39,119;--k5:6,150,175;
+  --l0:#004AAD;--l1:#8A4800;--l2:#14603A;--l3:#5236B8;--l4:#A81B55;--l5:#006A7D;
+  --pa:.20;--pb:.34;--pin:.30;--psh:.34;--ta:.14;
+  --pgl:rgba(255,255,255,.92);--pspec:rgba(255,255,255,.8);--pedge:rgba(255,255,255,.85)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --k0:90,140,255;--k1:245,158,11;--k2:52,211,125;--k3:150,120,255;--k4:244,85,150;--k5:34,200,230;
+  --l0:#9DBEFF;--l1:#FFC27A;--l2:#7BE3AE;--l3:#C4B5FF;--l4:#FF9EC4;--l5:#6FDCEE;
+  --pa:.30;--pb:.40;--pin:.35;--psh:.45;--ta:.20;
+  --pgl:rgba(255,255,255,.26);--pspec:rgba(255,255,255,.2);--pedge:rgba(255,255,255,.34)}}
+:root[data-theme=dark]{
+  --k0:90,140,255;--k1:245,158,11;--k2:52,211,125;--k3:150,120,255;--k4:244,85,150;--k5:34,200,230;
+  --l0:#9DBEFF;--l1:#FFC27A;--l2:#7BE3AE;--l3:#C4B5FF;--l4:#FF9EC4;--l5:#6FDCEE;
+  --pa:.30;--pb:.40;--pin:.35;--psh:.45;--ta:.20;
+  --pgl:rgba(255,255,255,.26);--pspec:rgba(255,255,255,.2);--pedge:rgba(255,255,255,.34)}
+.nav a:nth-of-type(1){--k:var(--k0);--l:var(--l0)}
+.nav a:nth-of-type(2){--k:var(--k1);--l:var(--l1)}
+.nav a:nth-of-type(3){--k:var(--k2);--l:var(--l2)}
+.nav a:nth-of-type(4){--k:var(--k3);--l:var(--l3)}
+.nav a:nth-of-type(5){--k:var(--k4);--l:var(--l4)}
+.nav a:nth-of-type(6){--k:var(--k5);--l:var(--l5)}
+.nav a,.nav a.on{color:var(--l)}
+.nav a.on{font-weight:800}
+.nav a span{display:flex;align-items:center;justify-content:center;width:40px;height:29px;border-radius:14px;font-size:20px;line-height:1;
+  background-color:rgba(var(--k),var(--ta));transition:transform .45s var(--spring),background-color .3s}
+.nav a.on span{background-color:transparent}
+@media (min-width:900px){
+  .nav a.on{background:rgba(var(--k),.14)}
+  .nav a span{width:34px;height:34px;border-radius:11px;font-size:19px}
+  .nav a.on span{background-color:rgba(var(--k),.2)}
+}
 </style>
 </head>
 <body>
@@ -1525,7 +1565,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9.1</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -2141,7 +2181,7 @@ function render(){
   if(!ui.navP||now-ui.navAt>150||ui.navIdx!==idx){
     var st=ui.nav,cls='pill',from=st?st.i:Math.max(idx,0),to=idx<0?from:idx;
     if(idx<0)cls+=' off';else{if(!st||st.off)cls+=' fresh';if(st&&st.i!==idx)cls+=' go';}
-    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+'" aria-hidden="true"></i>';ui.navAt=now;ui.navIdx=idx;
+    ui.navP='<i class="'+cls+'" style="--i:'+to+';--from:'+from+';--pk:var(--k'+to+');--pkf:var(--k'+from+')" aria-hidden="true"></i>';ui.navAt=now;ui.navIdx=idx;
     ui.nav={i:to,off:idx<0};
   }
   var fab=(r==='home'||r==='budget'||r==='depenses')?'<button class="fab" data-act="addExpense" aria-label="Ajouter une dépense">＋</button>':'';
