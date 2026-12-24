@@ -1168,13 +1168,25 @@ function viewHome(){
     health(m).map(function(x){return '<div class="hq"><span>'+esc(x.q)+'</span><span class="chip '+x.k+'">'+esc(x.t)+'</span></div>';}).join('')+'</div>';
   var tip=TIPS[dayNumber()%TIPS.length];
   h+='<div class="sec"><h2>Le conseil du jour</h2><a class="small" href="#/astuces">Tous les conseils</a></div><div class="tip">💡 '+esc(tip)+'</div>';
-  h+='<div class="sec"><h2>Mon budget, catégorie par catégorie</h2><a class="small" href="#/budget">Voir</a></div><div class="group pad">';
-  var rows=S.categories.filter(function(c){return (t.pl[c.id]||0)>0||(t.spentBy[c.id]||0)>0;});
-  if(!rows.length)h+='<p class="muted">Pas encore de budget : ajoutez vos montants prévus dans « Budget ».</p>';
-  else h+=rows.map(function(c,i){
-    var pc=t.pl[c.id]||0,sp=t.spentBy[c.id]||0,st=statusOf(c,pc,sp),pct=pc>0?Math.min(100,sp/pc*100):(sp>0?100:0);
-    return '<div style="'+(i?'margin-top:12px':'')+'"><div class="r1"><span>'+esc(c.icon)+' '+esc(c.name)+'</span><span class="num small">'+e0(sp)+' <span class="muted">/ '+e0(pc)+'</span></span></div><div class="bar"><i class="'+(st?st.k:'')+'" style="width:'+pct+'%"></i></div></div>';}).join('');
-  h+='</div>';
+  /* L'accueil ne montre que ce qui demande un coup d'œil : les catégories presque atteintes ou dépassées (le détail complet reste dans « Budget »). */
+  var cand=[],anyPlan=false,anySpent=false;
+  S.categories.forEach(function(c){
+    var pc=t.pl[c.id]||0,sp=t.spentBy[c.id]||0;
+    if(pc>0||sp>0)anyPlan=true;if(sp>0)anySpent=true;
+    var st=statusOf(c,pc,sp);if(!st||c.save||(st.k!=='bad'&&st.k!=='warn'))return;
+    cand.push({c:c,pc:pc,sp:sp,k:st.k,over:sp-pc,pct:pc>0?sp/pc:9});
+  });
+  cand.sort(function(x,y){return x.k!==y.k?(x.k==='bad'?-1:1):(x.k==='bad'?y.over-x.over:y.pct-x.pct);});
+  h+='<div class="sec"><h2>À surveiller</h2><a class="small" href="#/budget">Tout le budget</a></div>';
+  if(!anyPlan)h+='<div class="group pad"><p class="muted">Pas encore de budget : ajoutez vos montants prévus dans « Budget ».</p></div>';
+  else if(!anySpent)h+='<div class="group pad"><p class="muted">Rien de dépensé pour le moment : aucune catégorie à surveiller.</p></div>';
+  else if(!cand.length)h+='<div class="live ok">✅ Tout est dans les clous : aucune catégorie proche de sa limite.</div>';
+  else{
+    h+='<div class="group pad">'+cand.slice(0,3).map(function(x,i){
+      var msg=x.pc===0?'Non prévu dans votre budget':(x.k==='bad'?'Dépassé de '+e0(x.over):'Il reste '+e0(x.pc-x.sp)+' ('+Math.round(x.pct*100)+' % utilisé)');
+      return '<div style="'+(i?'margin-top:12px':'')+'"><div class="r1"><span>'+esc(x.c.icon)+' '+esc(x.c.name)+'</span><span class="num small">'+e0(x.sp)+' <span class="muted">/ '+e0(x.pc)+'</span></span></div><div class="bar"><i class="'+x.k+'" style="width:'+Math.min(100,x.pc>0?x.sp/x.pc*100:100)+'%"></i></div><div class="small muted" style="margin-top:4px">'+(x.k==='bad'?'🔴 ':'🟠 ')+msg+'</div></div>';}).join('')+
+      (cand.length>3?'<p class="hint" style="margin:12px 0 0">+ '+(cand.length-3)+(cand.length-3>1?' autres':' autre')+' dans <a href="#/budget">Budget</a>.</p>':'')+'</div>';
+  }
   var parts=TYPES.map(function(tn,i){return {label:tn,color:TYPE_COLORS[i],value:sum(S.investments.filter(function(v){return v.type===i;}),function(v){return v.value;})};});
   h+='<div class="sec"><h2>Où est placé mon argent ?</h2><a class="small" href="#/patrimoine">Voir</a></div><div class="group">'+donut(parts)+'</div>';
   h+='<p class="hint" style="text-align:center;margin-top:20px">🔒 Vos données restent sur cet appareil. Rien n\'est envoyé nulle part. <a href="#/donnees">Comment le vérifier ?</a></p>';
@@ -1558,7 +1570,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9.2</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.9.3</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
