@@ -1102,8 +1102,10 @@ function statusOf(c,planned,spent){
   if(planned===0&&spent===0)return null;
   if(c.save){return (planned>0&&spent>=planned)?{k:'ok',t:'🎯 Objectif atteint'}:{k:'info',t:'En cours'};}
   if(planned===0)return {k:'bad',t:'🔴 Non prévu'};
-  if(c.fixed&&Math.abs(spent-planned)<0.5)return {k:'ok',t:'🟢 Comme prévu'};
-  if(spent>planned)return {k:'bad',t:'🔴 Dépassé'};
+  /* Comparaison au centime près : « atteint » = exactement le montant prévu ; « presque atteint » = entre 80 % et le montant prévu. */
+  var sc=Math.round(spent*100),pc=Math.round(planned*100);
+  if(sc>pc)return {k:'bad',t:'🔴 Dépassé'};
+  if(sc===pc)return c.fixed?{k:'ok',t:'🟢 Atteint'}:{k:'warn',t:'🟠 Atteint'};
   if(spent>=0.8*planned)return {k:'warn',t:'🟠 Presque atteint'};
   return {k:'ok',t:'🟢 Dans le budget'};
 }
@@ -1182,6 +1184,7 @@ function hero(m,t){
   if(fixedC>0.5)sub+=' <small>Les postes fixes pas encore notés ('+e0(fixedC)+') sont déjà comptés.</small>';
   var kind,msg;
   if(left<0){kind='bad';msg='🔴 Budget dépassé';}
+  else if(Math.round(left*100)===0){kind='warn';msg='🟠 Budget atteint';}
   else if(mi.isCur){
     if(used<=el+5){kind='ok';msg='🟢 Vous êtes dans les clous';}
     else{kind='warn';msg="🟠 Vous dépensez plus vite que le mois n'avance";}
@@ -1609,7 +1612,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.10.1</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.10.2</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -2318,6 +2321,7 @@ function alertText(x){
   var n=x.c.name;
   if(x.pc===0)return {t:n+' : pas de budget prévu',b:e0(x.sp)+' dépensés sur un poste sans budget. Fixez un montant dans « Budget » si cette dépense revient chaque mois.'};
   if(x.lvl===2)return {t:n+' : budget dépassé',b:e0(x.sp)+' dépensés sur '+e0(x.pc)+' prévus : '+e0(x.sp-x.pc)+' de trop.'};
+  if(Math.round(x.sp*100)===Math.round(x.pc*100))return {t:n+' : budget atteint',b:e0(x.sp)+' dépensés sur '+e0(x.pc)+' prévus : il ne reste plus rien pour finir le mois.'};
   return {t:n+' : '+Math.round(x.sp/x.pc*100)+' % du budget utilisé',b:'Il reste '+e0(x.pc-x.sp)+' sur '+e0(x.pc)+' pour finir le mois.'};
 }
 function notify(x){
