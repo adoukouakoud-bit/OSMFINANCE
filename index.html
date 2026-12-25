@@ -748,7 +748,7 @@ function defaultCategories(){
   return base.map(function(b){return {id:b[0],icon:b[1],name:b[2],save:!!b[3],fixed:FIXED_DEF.indexOf(b[0])>=0,need:NEED_DEF.indexOf(b[0])>=0};});
 }
 function blankState(){
-  return {v:2,meta:{created:todayISO(),lastBackup:todayISO()},plans:{},wealthLog:{},categories:defaultCategories(),expenses:[],points:{},
+  return {v:2,meta:{created:todayISO(),lastBackup:todayISO()},plans:{},wealthLog:{},categories:defaultCategories(),expenses:[],points:{},pv:{},
     safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[],annual:[]};
 }
 function planFor(m){
@@ -856,7 +856,13 @@ function normalize(o){
     var f=function(x){if(x===null||x===undefined||x==='')return null;var v=Number(x);return isFinite(v)?v:null;};
     n.points[k]={at:dt(p.at),start:f(p.start),end:f(p.end),income:f(p.income)};
   });
-  n.expenses=arr(o.expenses).map(function(e){var r={id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};if(e.pot)r.pot=true;return r;});
+  /* Postes validés au Point : { 'AAAA-MM': { idCatégorie: total validé } } */
+  if(o.pv&&typeof o.pv==='object'&&!Array.isArray(o.pv))Object.keys(o.pv).forEach(function(k){
+    var p=o.pv[k];if(!ymOK(k)||!p||typeof p!=='object'||Array.isArray(p))return;
+    var pm={};Object.keys(p).forEach(function(cid){var v=Number(p[cid]);if(isFinite(v)&&v>=0)pm[String(cid).slice(0,40)]=v;});
+    n.pv[k]=pm;
+  });
+  n.expenses=arr(o.expenses).map(function(e){var r={id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};if(e.pot)r.pot=true;if(e.pt)r.pt=true;return r;});
   n.annual=arr(o.annual).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:id(x.id),name:str(x.name),amount:Math.max(0,nm(x.amount))};}).filter(function(x){return x.name||x.amount>0;});
   if(o.safety)n.safety={monthly:nm(o.safety.monthly),saved:nm(o.safety.saved)};
   n.goals=arr(o.goals).map(function(g){return {id:id(g.id),name:str(g.name),target:nm(g.target),saved:nm(g.saved),date:dt(g.date)};});
@@ -875,6 +881,7 @@ function normalize(o){
       out.defer={kind:kind,months:dm,pay:kind==='partial'?Math.max(0,nm(df.pay)):0};
       if(d.fromNow===true){out.fromNow=true;out.defer={kind:'none',months:0,pay:0};}
     }
+    if(d.inBudget===true){out.inBudget=true;out.bFrom=ymOK(String(d.bFrom||''))?d.bFrom:curMonth();}
     return out;
   });
   return n;
@@ -1034,6 +1041,18 @@ function debtInfo(d,m){
   return r;
 }
 function monthlyDebts(m){return sum(S.debts,function(d){return debtInfo(d,m).pay;});}
+/* Mensualité d'un crédit au mois m (rien avant son premier remboursement). */
+function debtPayAt(d,m){if(d.start&&m<d.start)return 0;return debtInfo(d,m).pay;}
+/* Les crédits que l'on a choisi de compter dans le budget alimentent la ligne « Crédits » : montant calculé mois par mois
+   (différé, fin du crédit…), jamais saisi à la main, donc toujours d'accord avec l'onglet Patrimoine. */
+function creditsAt(m){return Math.round(sum(S.debts,function(d){return (d.inBudget&&m>=(d.bFrom||'0000-00'))?debtPayAt(d,m):0;})*100)/100;}
+function ensureCreditsCat(){
+  if(!S.debts.some(function(d){return d.inBudget;}))return;
+  if(!S.categories.some(function(c){return c.id==='credits';}))S.categories.splice(Math.max(0,S.categories.length-1),0,{id:'credits',icon:'🏦',name:'Crédits',save:false,fixed:true,need:true});
+}
+/* Besoin ou envie ? Une suggestion à partir du nom, pour qu'un crédit, un loyer ou une assurance ne finissent pas dans « Envies ». */
+var NEED_RE=/cr[eé]dit|pr[eê]t\b|emprunt|loyer|remboursement|assurance|mutuelle|imp[oô]t|taxe|[eé]lectricit|\bgaz\b|\beau\b|[eé]nergie|chauffage|internet|t[eé]l[eé]phone|courses|alimentation|pharmacie|sant[eé]|m[eé]decin|transport|essence|carburant|navigo|[eé]cole|cantine|cr[eè]che|garde|scolarit|pension|charges|copro|syndic/i;
+function guessNeed(name){return NEED_RE.test(String(name||''));}
 /* Ce qui va changer : fins de différé (la mensualité augmente) et derniers remboursements. */
 function debtEvents(){
   var cm=curMonth(),ev=[];
@@ -1055,19 +1074,22 @@ function nextJump(){
 /* Tout ce qui concerne un mois : budget de CE mois (revenus, montants prévus) et ce qui a réellement été dépensé.
    spent = tout ce qui est sorti (dépenses + argent mis de côté) ; living = les dépenses courantes seules ; saved = l'argent mis de côté. */
 function calc(m){
-  var p=planFor(m),pl=p.planned||{},inc=p.income||[];
+  var p=planFor(m),pl={},inc=p.income||[];
+  Object.keys(p.planned||{}).forEach(function(k){pl[k]=p.planned[k];});
+  if(S.categories.some(function(c){return c.id==='credits';}))pl.credits=creditsAt(m);
   var income=sum(inc,function(x){return x.amount;}),incPlan=income,hasVar=inc.some(function(x){return x.variable;}),pt0=S.points[m],incAct=null;
   if(hasVar&&pt0&&pt0.income!=null&&pt0.income>0){income=pt0.income;incAct=pt0.income;}
   var planned=sum(S.categories,function(c){return pl[c.id]||0;});
-  var spentBy={},spent=0,saved=0,count=0;
-  S.categories.forEach(function(c){spentBy[c.id]=0;});
+  var spentBy={},ptBy={},spent=0,saved=0,count=0;
+  S.categories.forEach(function(c){spentBy[c.id]=0;ptBy[c.id]=0;});
   S.expenses.forEach(function(e){
     if(e.date.slice(0,7)!==m||e.pot)return;
     var id=Object.prototype.hasOwnProperty.call(spentBy,e.catId)?e.catId:'autre';
     spentBy[id]+=e.amount;spent+=e.amount;count++;
+    if(e.pt)ptBy[id]+=e.amount;
   });
   S.categories.forEach(function(c){if(c.save)saved+=spentBy[c.id];});
-  return {income:income,incomePlan:incPlan,incomeActual:incAct,hasVar:hasVar,incomeList:inc,pl:pl,planned:planned,spent:spent,saved:saved,living:spent-saved,count:count,spentBy:spentBy,avail:income-spent,unalloc:incPlan-planned};
+  return {month:m,ptBy:ptBy,income:income,incomePlan:incPlan,incomeActual:incAct,hasVar:hasVar,incomeList:inc,pl:pl,planned:planned,spent:spent,saved:saved,living:spent-saved,count:count,spentBy:spentBy,avail:income-spent,unalloc:incPlan-planned};
 }
 function wealth(){
   var invValue=sum(S.investments,function(x){return x.value;}),invCost=sum(S.investments,function(x){return x.invested;});
@@ -1080,6 +1102,7 @@ function statusOf(c,planned,spent){
   if(planned===0&&spent===0)return null;
   if(c.save){return (planned>0&&spent>=planned)?{k:'ok',t:'🎯 Objectif atteint'}:{k:'info',t:'En cours'};}
   if(planned===0)return {k:'bad',t:'🔴 Non prévu'};
+  if(c.fixed&&Math.abs(spent-planned)<0.5)return {k:'ok',t:'🟢 Comme prévu'};
   if(spent>planned)return {k:'bad',t:'🔴 Dépassé'};
   if(spent>=0.8*planned)return {k:'warn',t:'🟠 Presque atteint'};
   return {k:'ok',t:'🟢 Dans le budget'};
@@ -1586,7 +1609,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.10</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.10.1</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -1947,19 +1970,64 @@ function viewOnboarding(){
 
 /* ───────────── Le point du mois : on valide chaque poste, sans tout noter au jour le jour ───────────── */
 function ptDate(m){var mi=monthInfo(m);if(mi.isCur)return todayISO();return mi.day>0?m+'-'+pad(mi.dim):m+'-01';}
-function ptHave(t,c){return t.spentBy[c.id]||0;}
+/* Un poste validé au Point est compté tout de suite dans les dépenses (ligne « Point du mois : … », marquée pt) :
+   Budget, Accueil et Bilan le voient aussitôt. S.pv garde, mois par mois, ce qui a été validé. */
+function ptValid(m,c){return !!(S.pv&&S.pv[m]&&S.pv[m][c.id]!==undefined);}
+/* Ce qui est « déjà noté » : tout, sauf la part créée par le Point lui-même quand le poste est validé. */
+function ptHave(t,c){
+  var v=t.spentBy[c.id]||0;
+  if(ptValid(t.month,c))v-=(t.ptBy[c.id]||0);
+  return Math.max(0,Math.round(v*100)/100);
+}
+function ptBaseAll(t,c){return Math.max(0,Math.round(((t.spentBy[c.id]||0)-(t.ptBy[c.id]||0))*100)/100);}
+function ptExp(m,c){return S.expenses.filter(function(x){return x.pt&&x.catId===c.id&&x.date.slice(0,7)===m&&!x.pot;});}
+function ptCommit(m,c,raw){
+  var v=parseNum(raw);if(isNaN(v)||v<0)return false;
+  var t=calc(m),base=ptBaseAll(t,c),e=Math.max(v,base),d=Math.round((e-base)*100)/100,mine=ptExp(m,c);
+  mine.slice(1).forEach(function(x){S.expenses.splice(S.expenses.indexOf(x),1);});
+  if(d>=0.01){
+    if(mine[0])mine[0].amount=d;
+    else S.expenses.push({id:uid(),date:ptDate(m),label:'Point du mois : '+c.name,catId:c.id,amount:d,pt:true});
+  }else if(mine[0])S.expenses.splice(S.expenses.indexOf(mine[0]),1);
+  if(!S.pv)S.pv={};if(!S.pv[m])S.pv[m]={};
+  S.pv[m][c.id]=Math.round(e*100)/100;
+  return true;
+}
+function ptUncommit(m,c){
+  ptExp(m,c).forEach(function(x){S.expenses.splice(S.expenses.indexOf(x),1);});
+  if(S.pv&&S.pv[m])delete S.pv[m][c.id];
+}
+/* Enregistre ce qui a été saisi mais pas encore validé (champ non quitté) ; un champ vidé annule la validation. */
+function ptFlush(){
+  var pt=ui.pt;if(!pt||!S)return;
+  var t=calc(pt.m),changed=false;
+  S.categories.forEach(function(c){
+    var raw=pt.vals[c.id];if(raw===undefined)return;
+    var cur=S.pv&&S.pv[pt.m]?S.pv[pt.m][c.id]:undefined;
+    if(raw===''){if(cur!==undefined){ptUncommit(pt.m,c);changed=true;}return;}
+    var v=parseNum(raw);if(isNaN(v)||v<0)return;
+    var want=Math.round(Math.max(v,ptBaseAll(t,c))*100)/100;
+    if(cur===undefined||Math.abs(cur-want)>0.004){ptCommit(pt.m,c,v);changed=true;}
+  });
+  if(changed)save();
+}
+/* Une validation devient caduque si les dépenses du poste ont été supprimées ou baissées ailleurs. */
+function ptReconcile(m){
+  var pv=S.pv&&S.pv[m];if(!pv)return;
+  var t=calc(m),ch=false;
+  Object.keys(pv).forEach(function(id){if((t.spentBy[id]||0)+0.005<pv[id]){delete pv[id];ch=true;}});
+  if(ch)save();
+}
 function ptShown(t,pt){return S.categories.filter(function(c){return (t.pl[c.id]||0)>0||ptHave(t,c)>0||(pt&&pt.vals[c.id]!==undefined);});}
 function newPoint(m){
-  var t=calc(m),vals={},pr=S.points[shiftMonth(m,-1)],st=S.points[m]||{};
-  S.categories.forEach(function(c){
-    var have=ptHave(t,c),pl=t.pl[c.id]||0;
-    if(c.fixed&&pl>0)vals[c.id]=num(Math.max(have,pl));
-    else if(have>0&&pl<=0)vals[c.id]=num(have);
-  });
+  ptReconcile(m);
+  var t=calc(m),vals={},pr=S.points[shiftMonth(m,-1)],st=S.points[m]||{},pv=(S.pv&&S.pv[m])||{};
+  /* Rien n'est validé d'office : seuls les postes que vous avez validés apparaissent comme tels. */
+  Object.keys(pv).forEach(function(id){vals[id]=num(pv[id]);});
   var inc=st.income!=null?st.income:(t.income>0?t.income:null);
   return {m:m,vals:vals,open:{},bal:{start:st.start!=null?num(st.start):(pr&&pr.end!=null?num(pr.end):''),end:st.end!=null?num(st.end):'',income:inc!=null?num(inc):''}};
 }
-function pointState(){if(!ui.pt||ui.pt.m!==ui.month)ui.pt=newPoint(ui.month);return ui.pt;}
+function pointState(){if(ui.pt&&ui.pt.m!==ui.month)ptFlush();if(!ui.pt||ui.pt.m!==ui.month)ui.pt=newPoint(ui.month);return ui.pt;}
 function ptEff(c,have,pt){
   var raw=pt.vals[c.id];if(raw===undefined||raw==='')return null;
   var v=parseNum(raw);if(isNaN(v)||v<0)return null;
@@ -2041,7 +2109,7 @@ function viewPoint(){
   if(sp)h+='<div class="live ok" style="margin:0 0 12px">✅ Point déjà fait le '+esc(fmtDay(sp.at))+'. Vous pouvez le compléter : ce qui est déjà noté n\'est jamais compté deux fois.</div>';
   h+='<div class="group pad" id="pt-sum">'+ptSumHTML(m,pt)+'</div>';
   h+='<div class="btns" style="margin-top:10px"><button class="btn" data-act="ptAll">Tout est comme prévu : valider tous les postes</button></div>';
-  h+='<div class="sec"><h2>Mes postes</h2></div><div class="group">'+rows.map(function(c){return ptRowHTML(c,pt,t);}).join('')+'</div>';
+  h+='<div class="sec"><h2>Mes postes</h2></div><p class="hint" style="margin:0 0 8px">Chaque poste validé est compté tout de suite dans votre budget, sur l\'accueil et dans le bilan.</p><div class="group">'+rows.map(function(c){return ptRowHTML(c,pt,t);}).join('')+'</div>';
   h+='<div class="sec"><h2>Contrôle avec votre compte</h2><span class="muted small">facultatif</span></div>'+
     '<div class="group pad"><p class="hint" style="margin:0">Regardez le solde de votre compte courant dans l\'appli de votre banque : l\'appli vérifie qu\'il ne manque rien.</p>'+
     '<label>Solde au début du mois (€)<input inputmode="decimal" data-pt="bal:start" value="'+esc(pt.bal.start)+'" placeholder="Ex : 1 850"></label>'+
@@ -2050,7 +2118,7 @@ function viewPoint(){
     '<div id="pt-check">'+ptCheckHTML(m,pt)+'</div>'+
     '<p class="hint">Comptez aussi vos virements vers l\'épargne : ils sortent bien de ce compte. Si votre épargne part d\'un autre compte, ne l\'incluez pas dans les postes « mis de côté ».</p></div>';
   h+='<div class="btns"><button class="btn primary" data-act="ptSave">💾 Enregistrer le point</button></div>';
-  h+='<p class="hint">Ce qui est validé s\'ajoute à vos dépenses du mois (« Point du mois : … »). Vous pouvez les modifier ou les supprimer dans <a href="#/depenses">Dépenses</a>.</p>';
+  h+='<p class="hint">Un poste validé s\'ajoute tout de suite à vos dépenses du mois (« Point du mois : … »). Pour annuler une validation, effacez le montant du poste. Vous pouvez aussi modifier ou supprimer ces lignes dans <a href="#/depenses">Dépenses</a>. « Enregistrer le point » garde en plus vos soldes et note le point comme fait.</p>';
   return h;
 }
 /* Le point du mois est à faire ? (une pastille s'allume alors sur l'onglet « Point », à la place de l'ancienne carte de l'accueil) */
@@ -2064,12 +2132,8 @@ function pointDue(){
 }
 function ptSave(){
   var pt=ui.pt;if(!pt)return;
-  var m=pt.m,t=calc(m),date=ptDate(m),n=0;
-  ptShown(t,pt).forEach(function(c){
-    var have=ptHave(t,c),e=ptEff(c,have,pt);if(e===null)return;
-    var d=Math.round((e-have)*100)/100;
-    if(d>=0.01){S.expenses.push({id:uid(),date:date,label:'Point du mois : '+c.name,catId:c.id,amount:d});n++;}
-  });
+  ptFlush();
+  var m=pt.m;
   var f=function(x){var v=parseNum(x);return isNaN(v)?null:v;};
   S.points[m]={at:todayISO(),start:f(pt.bal.start),end:f(pt.bal.end),income:f(pt.bal.income)};
   ui.pt=null;save();location.hash='#/';render();
@@ -2181,7 +2245,7 @@ function render(){
     ui.osig=osig;return;}
   var r=route(),body;
   if(location.hash.replace(/^#\/?/,'')==='ajout'){try{history.replaceState(null,'',location.pathname+location.search+'#/');}catch(e){}setTimeout(function(){if(S)expenseSheet();},0);}
-  if(r!=='point')ui.pt=null;
+  if(r!=='point'){ptFlush();ui.pt=null;}
   var on=(r==='depenses')?'budget':(r==='simuler')?'epargne':r;
   switch(r){
     case 'budget':body=viewBudget();break;case 'depenses':body=viewDepenses();break;case 'bilan':body=viewBilan();break;case 'epargne':body=viewEpargne();break;
@@ -2308,13 +2372,17 @@ function nextCard(){
 }
 function splitCard(t){
   var base=t.incomePlan;if(!(base>0))return '';
-  var n=0,w=0,sv=0;
-  S.categories.forEach(function(c){var p=t.pl[c.id]||0;if(c.save)sv+=p;else if(c.need)n+=p;else w+=p;});
+  var n=0,w=0,sv=0,nn=[],wn=[],sn=[];
+  S.categories.forEach(function(c){
+    var p=t.pl[c.id]||0;if(p<=0)return;
+    if(c.save){sv+=p;sn.push(c.name);}else if(c.need){n+=p;nn.push(c.name);}else{w+=p;wn.push(c.name);}
+  });
   if(n+w+sv<=0)return '';
+  var lst=function(a){return a.length?esc(a.join(', ')):'aucun poste classé ici';};
   var row=function(ic,l,sub,v,rep){var pc=Math.round(v/base*100);return '<div style="margin-top:12px"><div class="r1"><span><b>'+ic+' '+l+'</b><span class="muted" style="display:block;font-size:12.5px;font-weight:400">'+sub+'</span></span><span class="num small nw">'+pc+'\u00a0% <span class="muted">· repère '+rep+'\u00a0%</span></span></div><div class="bar"><i class="info" style="width:'+Math.min(100,pc)+'%"></i></div></div>';};
   return '<div class="sec"><h2>Ma répartition</h2></div><div class="group pad" id="split" style="padding-top:2px">'+
-    row('🏠','Besoins','logement, courses, transport, santé…',n,50)+row('🎬','Envies','sorties, shopping, abonnements…',w,30)+row('🐷','Mis de côté','épargne, placements',sv,20)+
-    '<p class="hint">Un repère courant, pas une règle : si votre loyer est élevé, 60 / 20 / 20 est fréquent. Le plus important est de mettre de côté un peu chaque mois, de façon régulière.</p></div>';
+    row('🏠','Besoins',lst(nn),n,50)+row('🎬','Envies',lst(wn),w,30)+row('🐷','Mis de côté',lst(sn),sv,20)+
+    '<p class="hint">Un repère courant, pas une règle : si votre loyer est élevé, 60 / 20 / 20 est fréquent. Le plus important est de mettre de côté un peu chaque mois, de façon régulière. Un poste n\'est pas au bon endroit ? Touchez-le dans la liste ci-dessus et cochez ou décochez « C\'est un besoin ».</p></div>';
 }
 function annualCard(m,t){
   var tot=sum(S.annual,function(x){return x.amount;}),mo=tot/12;
@@ -2431,7 +2499,7 @@ function expenseSheet(id){
       var cat=S.categories.filter(function(c){return c.id===d.catId;})[0]||S.categories[0];
       ui.lastCat=cat.id;
       var label=(d.label||'').trim()||cat.name,bm=d.date.slice(0,7),bl=budgetLevels(bm);
-      if(e){e.amount=a;e.label=label;e.catId=cat.id;e.date=d.date;if(d.pot)e.pot=true;else delete e.pot;}
+      if(e){e.amount=a;e.label=label;e.catId=cat.id;e.date=d.date;delete e.pt;if(d.pot)e.pot=true;else delete e.pot;}
       else{var ne={id:uid(),date:d.date,label:label,catId:cat.id,amount:a};if(d.pot)ne.pot=true;S.expenses.push(ne);}
       var note=d.date.slice(0,7)!==ui.month?' (ajoutée à '+monthLabel(d.date.slice(0,7)).toLowerCase()+')':'';
       done('Dépense enregistrée ✅'+note);
@@ -2466,12 +2534,14 @@ function catSheet(id){
   openSheet(c?'Modifier la catégorie':'Nouvelle catégorie',
     '<label>Nom<input name="name" placeholder="Ex : Cadeaux" value="'+(c?esc(c.name):'')+'" autofocus></label>'+
     '<label>Icône (un emoji)<input name="icon" maxlength="4" placeholder="🏷️" value="'+(c?esc(c.icon):'🏷️')+'"></label>'+
-    '<label>Montant prévu par mois (€)<input name="planned" inputmode="decimal" placeholder="0" value="'+(c?esc(num(cur)):'')+'"></label>'+
-    '<p class="hint">🗓️ Le montant prévu vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>'+
+    (c&&c.id==='credits'
+      ?'<p class="hint" style="margin:8px 0 0">🏦 Le montant vient de vos crédits (onglet Patrimoine) : <b>'+e0(creditsAt(m))+'</b> en '+esc(monthLabel(m).toLowerCase())+'. Il change tout seul quand vous modifiez un crédit.</p>'
+      :'<label>Montant prévu par mois (€)<input name="planned" inputmode="decimal" placeholder="0" value="'+(c?esc(num(cur)):'')+'"></label>'+
+       '<p class="hint">🗓️ Le montant prévu vaut à partir de <b>'+esc(monthLabel(m).toLowerCase())+'</b>. Les mois précédents gardent leur ancien montant.</p>')+
     '<label class="check"><input type="checkbox" name="save" value="1"'+(c&&c.save?' checked':'')+'> C\'est de l\'argent mis de côté (épargne ou placement)</label>'+
     '<label class="check"><input type="checkbox" name="fixed" value="1"'+(c&&c.fixed?' checked':'')+'> Même montant chaque mois (loyer, abonnements…)</label>'+
-    '<label class="check"><input type="checkbox" name="need" value="1"'+(c&&c.need?' checked':'')+'> C\'est un besoin, pas une envie (logement, courses, santé, transport…)</label>'+
-    '<p class="hint">Un poste fixe est compté dès le début du mois dans « Budget restant », et déjà validé dans le point du mois.</p>'+
+    '<label class="check"><input type="checkbox" name="need" value="1"'+(c&&c.need?' checked':'')+'> C\'est un besoin, pas une envie (logement, crédits, courses, santé, transport…)</label>'+
+    '<p class="hint">Un poste fixe est compté dès le début du mois dans « Budget restant ». Au point du mois, il se valide en un geste (rien n\'est validé à votre place).</p>'+
     '<p class="hint">Si vous renommez une catégorie, vos anciennes dépenses suivent automatiquement.'+(c&&c.id==='autre'?' La catégorie « Autre » ne peut pas être supprimée : elle reçoit les dépenses sans catégorie.':'')+'</p>'+
     '<div class="btns">'+(c&&c.id!=='autre'?delBtn('cat',c.id):'')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
     function(d){
@@ -2480,9 +2550,20 @@ function catSheet(id){
       var cid;
       if(c){c.name=name;c.icon=icon;c.save=!!d.save;c.fixed=!!d.fixed;c.need=!d.save&&!!d.need;cid=c.id;}
       else{cid=uid();S.categories.splice(Math.max(0,S.categories.length-1),0,{id:cid,icon:icon,name:name,save:!!d.save,fixed:!!d.fixed,need:!d.save&&!!d.need});}
-      editPlan(m,function(pl){pl.planned[cid]=p;});
+      if(cid!=='credits')editPlan(m,function(pl){pl.planned[cid]=p;});
       done('Catégorie enregistrée ✅');
     });
+  if(!c){
+    /* Nouvelle catégorie : « besoin » se coche tout seul d'après le nom (crédit, loyer, assurance…), sauf si vous l'avez touché. */
+    var f=$('#sheet-form');
+    if(f){
+      var nmI=f.elements.namedItem('name'),ndI=f.elements.namedItem('need'),svI=f.elements.namedItem('save');
+      if(nmI&&ndI){
+        nmI.addEventListener('input',function(){if(f.dataset.needTouched||(svI&&svI.checked))return;ndI.checked=guessNeed(nmI.value);});
+        ndI.addEventListener('change',function(){f.dataset.needTouched='1';});
+      }
+    }
+  }
 }
 function goalSheet(id){
   var g=id?S.goals.filter(function(x){return x.id===id;})[0]:null;
@@ -2645,17 +2726,21 @@ function debtSheet(id){
       '<div data-w="defOn"><label>Type de différé<select name="defKind"><option value="partial"'+(df.kind!=='total'?' selected':'')+'>Partiel : intérêts seulement</option><option value="total"'+(df.kind==='total'?' selected':'')+'>Total : je ne paie rien</option></select></label>'+
       '<label>Durée du différé<span class="dur"><input name="defN" inputmode="decimal" value="'+esc(dm[0])+'"><select name="defU" aria-label="Unité de la durée du différé">'+unitOpts(dm[1])+'</select></span></label>'+
       '<div data-w="defPay"><label>Ce que je paie pendant le différé (€ par mois)<input name="defPay" inputmode="decimal" placeholder="Ex : 380" value="'+(df.pay?esc(num(df.pay)):'')+'"></label></div></div></div>'+
+    '<label class="check"><input type="checkbox" name="inBudget" value="1"'+((x?x.inBudget:true)?' checked':'')+'> Compter cette mensualité dans mon budget (ligne « Crédits »)</label>'+
+    '<p class="hint" style="margin:2px 0 0">Elle compte à partir de '+esc(monthLabel(ui.month).toLowerCase())+' : le budget, la répartition et l\'accueil se mettent à jour. Décochez-la si elle est déjà comprise dans une autre ligne (par exemple Logement).</p>'+
     '<div class="live info" id="debt-live" aria-live="polite" hidden></div>'+
     '<div class="btns">'+delBtn('debt',x&&x.id)+'<button class="btn primary" type="submit">Enregistrer</button></div>';
   openSheet(x?'Modifier le crédit':'Nouveau crédit',html,function(d){
     var r=parseDebtForm(d);
     if(r.err){toast(r.err);return false;}
     var nd=r.debt;
+    if(d.inBudget){nd.inBudget=true;nd.bFrom=(x&&x.inBudget&&x.bFrom)?x.bFrom:ui.month;}
     if(x){
-      ['termM','start','defer','fromNow'].forEach(function(k){delete x[k];});
+      ['termM','start','defer','fromNow','inBudget','bFrom'].forEach(function(k){delete x[k];});
       Object.keys(nd).forEach(function(k){x[k]=nd[k];});
     }else{nd.id=uid();S.debts.push(nd);}
-    done('Crédit enregistré ✅');
+    ensureCreditsCat();
+    done('Crédit enregistré ✅'+(nd.inBudget?' · compté dans votre budget':''));
   });
   var form=$('#sheet-form');form.dataset.isnew=x?'':'1';
   form.addEventListener('input',function(e){syncDebtForm(form,e.target);});
@@ -2783,6 +2868,7 @@ var A={
     else if(k==='income')editPlan(ui.month,function(p){rm(p.income);});
     else if(k==='inv')rm(S.investments);else if(k==='debt')rm(S.debts);
     else if(k==='cat'){S.expenses.forEach(function(e){if(e.catId===id)e.catId='autre';});rm(S.categories);
+      if(id==='credits')S.debts.forEach(function(x){delete x.inBudget;delete x.bFrom;});
       Object.keys(S.plans).forEach(function(pk){delete S.plans[pk].planned[id];});if(ui.filter===id)ui.filter='';}
     closeSheet();done('Supprimé');
   },
@@ -2836,22 +2922,27 @@ var A={
     var pt=ui.pt;if(!pt)return;
     var t=calc(pt.m),c=S.categories.filter(function(x){return x.id===d.id;})[0];if(!c)return;
     var have=ptHave(t,c),pl=t.pl[c.id]||0,v=d.v==='plan'?pl:d.v==='have'?have:0;
-    pt.vals[c.id]=num(Math.max(v,have));pt.open[c.id]=false;render();
+    pt.vals[c.id]=num(Math.max(v,have));pt.open[c.id]=false;
+    ptCommit(pt.m,c,pt.vals[c.id]);save();render();
   },
   ptOpen:function(d){var pt=ui.pt;if(!pt)return;pt.open[d.id]=true;render();
     document.querySelectorAll('.pt-row[data-cat]').forEach(function(r){if(r.dataset.cat===d.id){var i=r.querySelector('input');if(i)i.focus();}});
   },
   ptAll:function(){
     var pt=ui.pt;if(!pt)return;var t=calc(pt.m);
-    ptShown(t,pt).forEach(function(c){if(ptEff(c,ptHave(t,c),pt)===null)pt.vals[c.id]=num(Math.max(t.pl[c.id]||0,ptHave(t,c)));});
-    render();
+    ptShown(t,pt).forEach(function(c){
+      if(ptEff(c,ptHave(t,c),pt)===null){pt.vals[c.id]=num(Math.max(t.pl[c.id]||0,ptHave(t,c)));ptCommit(pt.m,c,pt.vals[c.id]);}
+    });
+    save();render();
   },
   ptFix:function(){
     var pt=ui.pt;if(!pt)return;
     var tt=ptTotals(pt.m,pt),s0=parseNum(pt.bal.start),e1=parseNum(pt.bal.end),inc=parseNum(pt.bal.income);if(isNaN(s0)||isNaN(e1))return;if(isNaN(inc))inc=0;
     var miss=s0+inc-e1-tt.declared;if(miss<=0)return;
     var t=tt.t,au=S.categories.filter(function(x){return x.id==='autre';})[0],have=au?ptHave(t,au):0,e=au?ptEff(au,have,pt):null;
-    pt.vals.autre=num(Math.round(((e===null?have:e)+miss)*100)/100);render();
+    pt.vals.autre=num(Math.round(((e===null?have:e)+miss)*100)/100);
+    if(au)ptCommit(pt.m,au,pt.vals.autre);
+    save();render();
   },
   ptSave:ptSave,
   /* Simulateur */
@@ -2906,6 +2997,7 @@ document.addEventListener('input',function(e){
   }
 });
 document.addEventListener('change',function(e){
+  if(e.target&&e.target.dataset&&e.target.dataset.pt&&e.target.dataset.pt.indexOf('bal:')!==0){ptFlush();ptRefresh();return;}
   if(e.target&&e.target.dataset&&e.target.dataset.sim){simInput(e.target);return;}
   if(e.target&&e.target.id==='file-in'&&e.target.files&&e.target.files[0]){importFile(e.target.files[0]);e.target.value='';}
   var k=e.target&&e.target.dataset&&e.target.dataset.cmp;
