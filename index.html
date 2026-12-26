@@ -848,7 +848,7 @@ function normalize(o){
   var dt=function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:todayISO();};
   var id=function(x){return x?String(x).slice(0,40):uid();};
   var arr=function(a){return Array.isArray(a)?a:[];};
-  if(o.meta&&typeof o.meta==='object'){n.meta.created=dt(o.meta.created);n.meta.lastBackup=dt(o.meta.lastBackup);if(o.meta.quick)n.meta.quick=true;if(o.meta.hideGuide)n.meta.hideGuide=true;if(o.meta.reminded)n.meta.reminded=true;}
+  if(o.meta&&typeof o.meta==='object'){n.meta.created=dt(o.meta.created);n.meta.lastBackup=dt(o.meta.lastBackup);if(o.meta.quick)n.meta.quick=true;if(o.meta.hideGuide)n.meta.hideGuide=true;if(o.meta.reminded)n.meta.reminded=true;if(typeof o.meta.holder==='string'&&o.meta.holder.trim())n.meta.holder=o.meta.holder.trim().slice(0,60);}
   var ymOK=function(k){return /^\d{4}-(0[1-9]|1[0-2])$/.test(k);};
   var incList=function(a){return arr(a).map(function(i){var r={id:id(i&&i.id),label:str(i&&i.label),amount:nm(i&&i.amount)};if(i&&i.variable)r.variable=true;return r;});};
   var legacy={};
@@ -993,7 +993,7 @@ function snapSummary(raw){
     return n.expenses.length+' dépense'+(n.expenses.length>1?'s':'')+' · richesse '+e0(w.net);
   }catch(e){return '';}finally{S=keep;}
 }
-var SNAP_WHY={auto:'Copie automatique',import:'Avant la restauration d\'un fichier',sample:'Avant le chargement des exemples',restore:'Avant un retour en arrière',releve:'Avant l\'import d\'un relevé'};
+var SNAP_WHY={auto:'Copie automatique',import:'Avant la restauration d\'un fichier',sample:'Avant le chargement des exemples',restore:'Avant un retour en arrière',releve:'Avant l\'import d\'un relevé',rangement:'Avant le rangement des dépenses importées'};
 function snapStatus(){
   if(!$('#snap-status'))return;
   var p1=snapAll().then(function(l){return l.length;}).catch(function(){return -1;});
@@ -1324,6 +1324,7 @@ function viewDepenses(){
     S.categories.map(function(c){return '<button class="'+(ui.filter===c.id?'on':'')+'" data-act="filterCat" data-id="'+esc(c.id)+'">'+esc(c.icon)+' '+esc(c.name)+'</button>';}).join('')+'</div>';
   h+='<div id="exp-list">'+expenseListHTML()+'</div>';
   h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Importer des relevés (PDF ou CSV)</button><button class="btn" data-act="exportCSV">⬇️ Exporter mes dépenses (tableur)</button></div>';
+  if(S.expenses.some(function(e){return e.h&&!e.pt;}))h+='<div class="btns" style="margin-top:0"><button class="btn" data-act="rgOpen">🧹 Ranger mes dépenses importées</button></div>';
   return h;
 }
 function viewEpargne(){
@@ -1647,7 +1648,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.12.0</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.13.0</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -3312,11 +3313,35 @@ function pdfYearFor(per,mm){
 }
 function pdfMoney(v){return (v<0?'-':'')+Math.abs(v).toFixed(2).replace('.',',');}
 /* 4. Les opérations : une ligne qui commence par une date ouvre une opération, les lignes suivantes sans date complètent le libellé. */
+
+/* Nom du titulaire : « M DUPONT KOUAKOU » dans l'en-tête de la première page (avant le tableau des opérations). Sert à repérer les virements vers soi-même. */
+var PDF_HOLD_STOP=/^(compte|courant|agence|banque|releve|ou|et|n|no|numero|iban|bic|titulaire|joint|cheque|cheques|carte|du|au|de|la|le|periode|page|solde|sur|pour)$/;
+function pdfHolder(lines){
+  var out=[],i,j,n=0;
+  for(i=0;i<lines.length&&n<30;i++){
+    var l=lines[i];if(l.page!==0)break;
+    if(pdfHeader(l))break;
+    n++;
+    var toks=String(l.text||'').split(/\s+/);
+    for(j=0;j<toks.length;j++){
+      if(!/^(M|MR|MME|MLLE|MONSIEUR|MADAME|Mme|Mlle|Mr)\.?$/.test(toks[j]))continue;
+      var nm=[],k;
+      for(k=j+1;k<toks.length&&nm.length<4;k++){
+        var t=toks[k];
+        if(!/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]+$/.test(t)||PDF_HOLD_STOP.test(impNrm(t)))break;
+        nm.push(t);
+      }
+      if(nm.length&&out.indexOf(nm.join(' '))<0)out.push(nm.join(' '));
+    }
+  }
+  return out.slice(0,2);
+}
 function pdfParse(pages){
   var W={rows:[['Date','Libellé','Montant']],n:0,warn:[],check:{},period:null};
   var lines=[],cols=null,txs=[],cur=null,stated={debit:null,credit:null,open:null,close:null},prevPage=-1;
   pages.forEach(function(pg,pi){pdfLines(pg.items||[]).forEach(function(l){l.page=pi;lines.push(l);});});
   var per=pdfPeriod(lines);W.period=per;
+  W.holder=pdfHolder(lines);
   lines.forEach(function(l){
     if(l.page!==prevPage){cur=null;prevPage=l.page;}
     var hd=pdfHeader(l);
@@ -3413,26 +3438,50 @@ function pdfParse(pages){
 
 /* ───────────── Seconde partie : catégories, fichiers (CSV, OFX, QIF, PDF), aperçu et ajout aux dépenses ───────────── */
 var imp=null;
-var IMP_NAMES={logement:/logement|loyer|habitat|maison|domicile/,courses:/course|aliment|supermarche|epicerie|nourriture/,transport:/transport|voiture|auto\b|deplacement|vehicule|carburant/,loisirs:/loisir|sortie|restaurant|resto|divertissement|culture|plaisir|vacance|voyage/,sante:/sante|medic|pharmac|soin/,abos:/abonnement|telecom|telephone|internet|streaming|forfait/,shopping:/shopping|vetement|habillement|mode\b|achats?\b/,epargne:/epargne|economie|livret/,placements:/placement|invest|bourse|crypto/,credits:/credit|pret\b|emprunt|dette/,assurances:/assurance/};
-/* [mots reconnus dans le libellé, catégories possibles (la première qui existe chez vous), « facture » = dépense qui revient] */
+var IMP_NAMES={logement:/logement|loyer|habitat|maison|domicile/,courses:/course|aliment|supermarche|epicerie|nourriture/,transport:/transport|voiture|auto\b|deplacement|vehicule|carburant/,loisirs:/loisir|sortie|restaurant|resto|divertissement|culture|plaisir/,sante:/sante|medic|pharmac|soin/,abos:/abonnement|telecom|telephone|internet|streaming|forfait/,shopping:/shopping|vetement|habillement|mode\b|achats?\b/,epargne:/epargne|economie|livret/,placements:/placement|invest|bourse|crypto/,credits:/credit|pret\b|emprunt|dette/,
+  assurances:/assurance/,travaux:/travaux|bricolage|renovation|batiment|amenagement|maison et jardin/,impots:/impot|taxe|fisc|tresor/,especes:/espece|retrait|cash/,banque:/banque|bancaire/,animaux:/animaux|animal|chien|chat\b|veto/,voyages:/voyage|vacance|sejour|week ?end/,enfants:/enfant|ecole|scolar|creche|bebe|famille/,beaute:/beaute|coiffure|coiffeur|esthetique|soins du corps/,dons:/cadeau|\bdons?\b|charite|solidarite/};
+/* Catégories que l'appli propose de créer toute seule quand elle reconnaît le type de dépense et que vous n'avez rien d'équivalent. */
+var IMP_EXTRA={
+  assurances:{icon:'🛡️',name:'Assurances',need:true,fixed:true},
+  travaux:{icon:'🔨',name:'Travaux et bricolage'},
+  impots:{icon:'🏛️',name:'Impôts et taxes',need:true},
+  especes:{icon:'💶',name:"Retraits d'espèces"},
+  banque:{icon:'🏦',name:'Frais bancaires',need:true},
+  animaux:{icon:'🐾',name:'Animaux'},
+  voyages:{icon:'✈️',name:'Voyages et vacances'},
+  enfants:{icon:'🧒',name:'Enfants et scolarité',need:true},
+  beaute:{icon:'💇',name:'Beauté et coiffure'},
+  dons:{icon:'🎁',name:'Cadeaux et dons'}
+};
+/* [mots reconnus dans le libellé, catégories possibles (la première qui existe ; sinon la première qui peut être créée), « true » = dépense qui revient] */
 var IMP_RULES=[
   [/\b(livret|ldds?|pel)\b|virement.*epargne|versement.*epargne|vers (mon )?(compte )?epargne/,['epargne']],
   [/trade republic|degiro|bitstack|coinbase|binance|kraken|assurance vie|\bscpi\b|\betf\b|linxea|yomoni|\bpea\b|\bper\b|\bbourse\b/,['placements']],
   [/\b(pret|emprunt|cofidis|sofinco|franfinance|floa|oney|younited|cetelem)\b|credit (conso|immo|auto)|echeance pret|remboursement pret/,['credits','logement'],true],
   [/assurance.*(auto|vehicule|voiture|moto)|(auto|vehicule|moto).*assurance/,['transport'],true],
   [/\b(mutuelle|alan|harmonie|malakoff|mgen|pharmacie|doctolib|medecin|docteur|dentiste|opticien|optique|krys|afflelou|laboratoire|kine|osteopathe|hopital|clinique|ameli|cpam|ophtalmo|orthodont|psycholog\w*)\b/,['sante']],
-  [/\b(assurance|assurances|maif|macif|matmut|groupama|allianz|gmf|maaf|generali|axa|mma|lemonade|hiscox|ag2r)\b/,['assurances','logement'],true],
+  [/cotisation (carte|cb|visa|mastercard|offre|compte|bancaire)|cotis (carte|cb)|frais (bancaires?|de tenue|de compte|de dossier|de rejet|d incident|de commission|cb|carte)|commission d intervention|\bagios\b|interets debiteurs|frais sur (paiement|retrait)|assurance (carte|moyens de paiement)/,['banque'],true],
+  [/\b(dgfip|impots?|tresor public|taxe fonciere|taxe d habitation|taxe habitation|taxe ordures|urssaf|amende|contravention|timbre fiscal|prelevement a la source|centre des finances)\b|\bants\b|finances publiques/,['impots']],
+  [/\b(castorama|leroy merlin|bricorama|bricomarche|mr bricolage|point p|tollens|weldom|bauhaus|brico depot|plomb\w*|electricien|electricite generale|menuis\w*|peintre|peinture|macon\w*|chauffagiste|couvreur|serrurier|vitrier|carreleur|terrassement|renovation|artisan|batiment|travaux|parquet|isolation|ramonage|volet\w*|cuisiniste|salle de bain)\b/,['travaux']],
+  [/\b(assurance|assurances|maif|macif|matmut|groupama|allianz|gmf|maaf|generali|axa|mma|lemonade|hiscox|ag2r|april|direct assurance|aviva|swisslife)\b/,['assurances','logement'],true],
   [/\b(loyer|syndic|copro|foncier|edf|engie|totalenergies|enedis|veolia|suez|saur|eau|electricite|gaz|energie|ekwateur|ohm energie|mint energie|plum energie|agence immobiliere|foncia|nexity|citya)\b/,['logement'],true],
   [/\b(netflix|spotify|deezer|disney|canal|prime video|amazon prime|apple com bill|itunes|icloud|youtube|google one|google storage|google play|ovh|adobe|microsoft|dropbox|openai|chatgpt|anthropic|claude|notion|github|orange|sfr|bouygues|bbox|free mobile|free|sosh|red by sfr|b you|nrj mobile|lebara|forfait|abonnement|basic fit|fitness park|neoness|gymlib|salle de sport|molotov|crunchyroll|twitch|paramount|apple tv|audible|le monde|le figaro|mediapart|patreon)\b/,['abos'],true],
+  [/\b(retrait|retraits|dab|gab|distributeur)\b|\bespeces\b/,['especes']],
+  [/\b(veterinaire|veto|animalerie|zooplus|maxi zoo|tom et co|croquettes|toilettage|royal canin|medor)\b/,['animaux']],
+  [/\b(creche|ecole|college|lycee|cantine|periscolaire|garderie|nounou|assistante maternelle|pajemploi|scolaire|crous|jouet|king jouet|la grande recre|orchestra|natalys|autour de bebe|smyths|colonie|centre de loisirs|universite)\b/,['enfants']],
+  [/\b(coiffeur|coiffure|barbier|barber|esthetique|institut de beaute|onglerie|manucure|massage|spa|yves rocher|sephora|nocibe|marionnaud|douglas|l occitane)\b/,['beaute']],
+  [/\b(croix rouge|unicef|medecins sans frontieres|msf|restos du coeur|secours populaire|secours catholique|fondation|helloasso|leetchi|ulule|kisskiss|cagnotte|fleuriste|interflora|florajet|aquarelle|dons?)\b/,['dons']],
+  [/\b(booking|airbnb|expedia|ryanair|easyjet|air france|vueling|transavia|volotea|lufthansa|klm|iberia|emirates|hotel|abritel|vrbo|kayak|skyscanner|lastminute|opodo|agence de voyage|camping|location vacances|ibis|accor|novotel|center parcs|club med|pierre et vacances|voyageurs du monde|tui)\b/,['voyages']],
   [/\b(sncf|ratp|navigo|idfm|ouigo|flixbus|blablacar|tisseo|tcl|rtm|bolt|heetch|taxi|station|carburant|essence|diesel|esso|shell|avia|total access|autoroute|vinci|sanef|aprr|peage|parking|indigo|norauto|midas|speedy|feu vert|garage|controle technique|getaround|free2move)\b|\buber\b(?! eats)|ile de france mobilites/,['transport']],
   [/\b(carrefour|leclerc|auchan|lidl|aldi|intermarche|monoprix|franprix|casino|super u|systeme u|u express|picard|biocoop|naturalia|grand frais|cora|netto|boulangerie|boucherie|primeur|marche|epicerie|drive)\b/,['courses']],
-  [/\b(restaurant|resto|brasserie|pizz\w*|burger|mcdo|mc donald\w*|kfc|quick|starbucks|cafe|bar|pub|deliveroo|uber eats|just eat|cinema|ugc|pathe|gaumont|mk2|ticketmaster|concert|theatre|musee|parc|booking|airbnb|hotel|expedia|ryanair|easyjet|air france|vueling|transavia|steam|playstation|nintendo|xbox|bowling|escape game)\b/,['loisirs']],
-  [/\b(amazon|zara|h m|uniqlo|kiabi|decathlon|fnac|darty|boulanger|ikea|leroy merlin|castorama|brico\w*|action|gifi|cdiscount|vinted|zalando|shein|temu|aliexpress|nike|adidas|sephora|nocibe|marionnaud|la redoute|veepee|micromania|cultura|maisons du monde)\b/,['shopping']]
+  [/\b(restaurant|resto|brasserie|pizz\w*|burger|mcdo|mc donald\w*|kfc|quick|starbucks|cafe|bar|pub|deliveroo|uber eats|just eat|cinema|ugc|pathe|gaumont|mk2|ticketmaster|concert|theatre|musee|parc|steam|playstation|nintendo|xbox|bowling|escape game)\b/,['loisirs']],
+  [/\b(amazon|zara|h m|uniqlo|kiabi|decathlon|fnac|darty|boulanger|ikea|action|gifi|cdiscount|vinted|zalando|shein|temu|aliexpress|nike|adidas|la redoute|veepee|micromania|cultura|maisons du monde)\b/,['shopping']]
 ];
-var IMP_INTERNAL=/virement interne|vir interne|compte a compte|entre (vos |mes )?comptes|exchanged|exchange to|\bto pot\b|from pot|\bpocket\b|\bvault\b|top ?up|recharge(ment)? (de )?carte|transfert (entre|interne)/;
+var IMP_INTERNAL=/virement interne|vir interne|compte a compte|entre (vos |mes )?comptes|exchanged|exchange to|\bto pot\b|from pot|\bpocket\b|\bvault\b|top ?up|recharge(ment)? (de )?carte|transfert (entre|interne)|(vers|depuis|de|sur|a) (mon|ma|mes|votre|vos) (autre |second |deuxieme )?(compte|banque)|compte joint|(vers|depuis) (le )?(compte )?(revolut|n26|wise|nickel)|\b(revolut|n26|wise)\b.*\b(vir|virement|transfert|trf)\b|\b(vir|virement|transfert|trf)\b.*\b(revolut|n26|wise)\b/;
 var IMP_CARD=/debit differe|releve (de )?(carte|differe)|total (carte|cb)|facture carte du/;
-var IMP_SALARY=/salaire|\bpaie\b|\bpaye\b|remuneration|traitement|pension|retraite|allocation|\bcaf\b|france travail|pole emploi|indemnit/;
 var IMP_FEE=/cotisation (carte|cb|visa|mastercard|offre|compte|bancaire)|cotis (carte|cb)|frais (bancaires?|de tenue|de compte|de dossier|de rejet|d incident|de commission)|commission d intervention|\bagios\b|interets debiteurs|frais sur (paiement|retrait)/;
+var IMP_SALARY=/salaire|\bpaie\b|\bpaye\b|remuneration|traitement|pension|retraite|allocation|\bcaf\b|france travail|pole emploi|indemnit/;
+var IMP_TRANSFER=/\b(vir|virt|viremt|virement|vrt|trf|transfert|versement)\b/;
 
 function impResolve(list){
   var i,k,c;
@@ -3440,6 +3489,11 @@ function impResolve(list){
     k=list[i];
     c=S.categories.filter(function(x){return x.id===k;})[0];if(c)return c.id;
     if(IMP_NAMES[k]){c=S.categories.filter(function(x){return IMP_NAMES[k].test(impNrm(x.name));})[0];if(c)return c.id;}
+    if(IMP_EXTRA[k]){
+      var nid='new:'+k;
+      if(imp){if(!imp.newCats)imp.newCats={};if(!imp.newCats[nid])imp.newCats[nid]={icon:IMP_EXTRA[k].icon,name:IMP_EXTRA[k].name,extra:k};}
+      return nid;
+    }
   }
   return 'autre';
 }
@@ -3447,24 +3501,44 @@ function impCategorize(raw,key){
   var t=impNrm(raw).replace(/caisses? d epargne/g,'cedepargne'),i,hit=null,cat,learned=S.mr&&S.mr[key];
   for(i=0;i<IMP_RULES.length;i++)if(IMP_RULES[i][0].test(t)){hit=IMP_RULES[i];break;}
   cat=hit?impResolve(hit[1]):'autre';
-  if(learned&&S.categories.some(function(c){return c.id===learned;}))cat=learned;
+  if(learned&&learned!=='@interne'&&S.categories.some(function(c){return c.id===learned;}))cat=learned;
   return {catId:cat,bill:!!(hit&&hit[2])};
 }
 function impFlag(raw){var t=impNrm(raw);if(IMP_INTERNAL.test(t))return 'interne';if(IMP_CARD.test(t))return 'carte';return '';}
+function impIsTransfer(raw){return IMP_TRANSFER.test(impNrm(raw));}
+/* Nom du titulaire : saisi par vous, sinon retenu d'un import précédent, sinon lu dans l'en-tête du PDF. */
+function impHolderText(){return imp&&imp.holder!=null?imp.holder:((S.meta&&S.meta.holder)||(imp&&imp.holderAuto)||'');}
+function impHolderTokens(){
+  return impNrm(impHolderText()).split(/\s+/).filter(function(t){return t.length>=3&&!/^(mme|mlle|mr|monsieur|madame|ou|and|sas|sarl)$/.test(t);});
+}
+function impOwnName(text){
+  var tk=impHolderTokens();if(!tk.length)return false;
+  var w={};impNrm(text).split(/\s+/).forEach(function(x){w[x]=1;});
+  var hit=tk.filter(function(x){return w[x];}).length;
+  return hit>=Math.min(2,tk.length);
+}
 function impFmt(iso){return iso.split('-').reverse().join('/');}
 function impShort(iso){var p=iso.split('-');return p[2]+'/'+p[1];}
-function impCat(id){return S.categories.filter(function(c){return c.id===id;})[0]||S.categories.filter(function(c){return c.id==='autre';})[0]||{icon:'📦',name:'Autre'};}
+function impCat(id){
+  var c=S.categories.filter(function(x){return x.id===id;})[0];if(c)return c;
+  if(imp&&imp.newCats&&imp.newCats[id])return imp.newCats[id];
+  return S.categories.filter(function(x){return x.id==='autre';})[0]||{icon:'📦',name:'Autre'};
+}
 function impIsSave(id){var c=S.categories.filter(function(x){return x.id===id;})[0];return !!(c&&c.save);}
 
 /* ── Plusieurs fichiers : on lit chacun, puis on fusionne les opérations ── */
-function impNewState(mode){return {mode:mode||'',files:[],show:300,step:'',items:[],inc:[],dup:0,dupF:0,nBad:0,nRows:0,fxOff:{},an:null,ptMonths:[],mapIdx:-1};}
+function impNewState(mode){return {mode:mode||'',files:[],show:300,step:'',items:[],inc:[],dup:0,dupF:0,nBad:0,nRows:0,fxOff:{},an:null,ptMonths:[],mapIdx:-1,newCats:{},ed:{},holder:null,holderAuto:'',ncN:0,ownN:0};}
 function impFileOK(f){return f.status==='ok';}
+/* On garde vos réglages ligne par ligne (case, catégorie) quand on recalcule après un ajout de fichier ou un changement de nom. */
+function impEdit(it){if(!imp||!it||!it.h)return;imp.ed[it.h]={catId:it.catId,on:it.on,flag:it.flag,chg:it.chg,own:!!it.own};}
 function impPrepare(){
-  var haveH={},manual={},seen={},items=[],inc=[],dup=0,dupF=0,nBad=0,nRows=0,any=false;
+  var haveH={},manual={},seen={},items=[],inc=[],dup=0,dupF=0,nBad=0,nRows=0,any=false,auto=[];
   S.expenses.forEach(function(e){
     if(e.h)haveH[e.h]=1;
     else if(!e.pt){var c=Math.round(e.amount*100);(manual[c]=manual[c]||[]).push(impDayNum(e.date));}
   });
+  imp.files.forEach(function(f){if(f.status==='ok'&&f.holder)f.holder.forEach(function(h){if(auto.indexOf(h)<0)auto.push(h);});});
+  imp.holderAuto=auto.join(' ');
   imp.files.forEach(function(f){
     if(f.status!=='ok')return;
     var o=f.opts,b=impReadRows(f.rows,f.hdr,f.map,o),pos=0,neg=0,occ={},occI={},lo='9999-99-99',hi='0000-00-00';
@@ -3478,23 +3552,46 @@ function impPrepare(){
       var isExp=o.invert?r.amt>0:r.amt<0,v=Math.round(Math.abs(r.amt)*100)/100;
       if(v<=0)return;
       var nice=impNice(r.raw)||'Opération bancaire',key=impKey(r.raw),ok=r.date+'|'+Math.round(v*100)+'|'+key;
+      var tr=impIsTransfer(r.raw),learned=S.mr&&S.mr[key],fl=impFlag(r.raw);
+      if(learned==='@interne')fl='interne';
+      else if(learned){if(fl==='interne')fl='';}
+      else if(!fl&&tr&&impOwnName(r.raw))fl='interne';
       if(!isExp){
         occI[ok]=(occI[ok]||0)+1;var hi2='i|'+ok+'|'+occI[ok];
         if(seen[hi2]){dupF++;return;}seen[hi2]=1;
-        inc.push({date:r.date,amt:v,label:nice,key:key,bill:false});return;
+        inc.push({date:r.date,amt:v,label:nice,key:key,bill:false,raw:String(r.raw).slice(0,160),tr:tr,flag:fl==='interne'?'interne':''});return;
       }
       occ[ok]=(occ[ok]||0)+1;
       var h=(ok+'|'+occ[ok]).slice(0,90);
       if(haveH[h]){dup++;return;}
       if(seen[h]){dupF++;return;}
       seen[h]=1;
-      var ct=impCategorize(r.raw,key),fl=impFlag(r.raw);
+      var ct=impCategorize(r.raw,key);
+      if(/\b(retrait|retraits|dab|gab)\b/.test(impNrm(r.raw))&&!/retrait/i.test(nice))nice=('Retrait '+nice).slice(0,40);
       if(!fl){var ms=manual[Math.round(v*100)],dn=impDayNum(r.date);if(ms&&ms.some(function(d){return Math.abs(d-dn)<=1;}))fl='noted';}
-      items.push({date:r.date,amt:v,label:nice,key:key,catId:ct.catId,bill:ct.bill,flag:fl,fee:IMP_FEE.test(impNrm(r.raw)),h:h,on:(fl!=='interne'&&fl!=='noted'),chg:false,fix:false});
+      var it={date:r.date,amt:v,label:nice,key:key,catId:ct.catId,bill:ct.bill,flag:fl,fee:IMP_FEE.test(impNrm(r.raw)),h:h,raw:String(r.raw).slice(0,160),tr:tr,on:(fl!=='interne'&&fl!=='noted'),chg:false,fix:false};
+      var e=imp.ed[h];
+      if(e){it.catId=e.catId;it.on=e.on;it.flag=e.flag;it.chg=e.chg;it.own=e.own;}
+      items.push(it);
     });
   });
   imp.nBad=nBad;imp.nRows=nRows;
   if(!any)return false;
+  /* Un virement qui sort et le même montant qui rentre quelques jours plus tard (deux comptes importés) : c'est un virement entre vos comptes. */
+  var used={};
+  items.forEach(function(it){
+    if(it.flag||!it.tr||it.chg)return;
+    var j,c;
+    for(j=0;j<inc.length;j++){
+      c=inc[j];
+      if(used[j]||!c.tr||c.flag)continue;
+      if(Math.round(c.amt*100)!==Math.round(it.amt*100))continue;
+      if(Math.abs(impDayNum(c.date)-impDayNum(it.date))>5)continue;
+      used[j]=1;c.flag='interne';it.flag='interne';it.on=false;it.pair=true;break;
+    }
+  });
+  imp.ownN=inc.filter(function(c){return c.flag==='interne';}).length;
+  inc=inc.filter(function(c){return c.flag!=='interne';});
   items.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
   imp.items=items;imp.inc=inc;imp.dup=dup;imp.dupF=dupF;
   impAnalyse();
@@ -3584,7 +3681,7 @@ function impParsePdf(buf,name){
     if(chars<40)return {name:name,status:'err',msg:"Ce PDF ressemble à une photo ou à un scan : je ne sais lire que le texte d'un vrai relevé. Téléchargez-le depuis l'espace de votre banque plutôt que de le photographier."};
     var r=pdfParse(pages);
     if(!r.n)return {name:name,status:'err',msg:"Je n'ai trouvé aucune opération dans ce PDF. Est-ce bien un relevé de compte (avec la liste des opérations) ? Sinon, essayez le fichier CSV de votre banque."};
-    return {name:name,kind:'pdf',rows:r.rows,hdr:0,headers:r.rows[0],map:impPickCols(r.rows[0]),opts:{invert:false,dateOrder:'dmy',touched:true},status:'ok',check:r.check,warn:r.warn,pages:pages.length};
+    return {name:name,kind:'pdf',rows:r.rows,hdr:0,headers:r.rows[0],map:impPickCols(r.rows[0]),opts:{invert:false,dateOrder:'dmy',touched:true},status:'ok',check:r.check,warn:r.warn,holder:r.holder||[],pages:pages.length};
   }).catch(function(e){
     var n=e&&e.name,msg;
     if(n==='PasswordException')msg="Ce PDF est protégé par un mot de passe. Ouvrez-le, puis enregistrez ou imprimez-le en PDF pour en faire une copie sans mot de passe, et importez cette copie.";
@@ -3724,9 +3821,10 @@ function impLinesHTML(){
     if(it.flag==='interne')chip=' <span class="chip info">entre vos comptes ?</span>';
     else if(it.flag==='noted')chip=' <span class="chip warn">déjà noté ?</span>';
     else if(it.flag==='carte')chip=' <span class="chip warn">récap carte ?</span>';
+    else if(/^new:/.test(it.catId))chip=' <span class="chip ok">catégorie à créer</span>';
     h+='<div class="imp-l'+(it.on?'':' off')+'" id="il'+i+'"><input type="checkbox" data-imp="on" data-i="'+i+'"'+(it.on?' checked':'')+' aria-label="Ajouter : '+esc(it.label)+'">'+
       '<div class="grow"><b>'+esc(it.label)+'</b><span class="sub">'+esc(impShort(it.date))+(it.fix?' · 🔁 revient régulièrement':'')+chip+'</span>'+
-      '<select data-imp="cat" data-i="'+i+'" aria-label="Catégorie de '+esc(it.label)+'">'+S.categories.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===it.catId?' selected':'')+'>'+esc(c.icon+' '+c.name)+'</option>';}).join('')+'</select></div>'+
+      '<select data-imp="cat" data-i="'+i+'" aria-label="Catégorie de '+esc(it.label)+'">'+impCatOpts(it.flag==='interne'?'__own':it.catId,false)+'</select></div>'+
       '<span class="amt num">'+e2(it.amt)+'</span></div>';
   }
   if(imp.items.length>n)h+='<div class="pad" style="text-align:center"><button type="button" class="btn small" data-act="impMore">Voir les '+(imp.items.length-n)+' autres lignes</button></div>';
@@ -3775,6 +3873,110 @@ function impFxHTML(){
   }else h+='<div class="sec"><h2>Ce que vous gagnez régulièrement</h2></div><div class="group"><div class="empty">Aucun revenu régulier repéré. Vous pourrez l\'indiquer dans le budget.</div></div>';
   return h;
 }
+/* ── Catégories, groupes par commerçant, virements, « À classer » ── */
+function impCatOpts(sel,mix){
+  var h='',list=S.categories.map(function(c){return [c.id,c.icon+' '+c.name];}),used={};
+  imp.items.forEach(function(x){if(/^new:/.test(x.catId))used[x.catId]=1;});
+  Object.keys(imp.newCats||{}).forEach(function(id){var c=imp.newCats[id];if(used[id]||c.custom||sel===id)list.push([id,c.icon+' '+c.name+' · nouvelle']);});
+  if(mix)h+='<option value="__mix" selected disabled>— plusieurs —</option>';
+  list.forEach(function(p){h+='<option value="'+esc(p[0])+'"'+(p[0]===sel?' selected':'')+'>'+esc(p[1])+'</option>';});
+  h+='<option value="__new">＋ Nouvelle catégorie…</option>';
+  h+='<option value="__own"'+(sel==='__own'?' selected':'')+'>↔ Entre mes comptes</option>';
+  return h;
+}
+function impGroups(pred){
+  var g={},order=[];
+  imp.items.forEach(function(x){
+    if(!pred(x))return;
+    var o=g[x.key];
+    if(!o){o=g[x.key]={key:x.key,label:x.label,n:0,t:0};order.push(x.key);}
+    o.n++;o.t+=x.amt;
+  });
+  return order.map(function(k){return g[k];}).sort(function(a,b){return b.t-a.t;});
+}
+function impKeyIdx(key){var a=[];imp.items.forEach(function(x,i){if(x.key===key)a.push(i);});return a;}
+function impGroupVal(key){
+  var vals={};
+  imp.items.forEach(function(x){if(x.key===key)vals[x.flag==='interne'?'__own':x.catId]=1;});
+  var k=Object.keys(vals);return k.length===1?k[0]:'__mix';
+}
+function impGroupRow(g){
+  var v=impGroupVal(g.key);
+  return '<div class="imp-l"><div class="grow"><b>'+esc(g.label)+'</b><span class="sub">'+g.n+' fois · '+e0(g.t)+'</span><select data-imp="grp" data-k="'+esc(g.key)+'" aria-label="Catégorie de '+esc(g.label)+'">'+impCatOpts(v==='__mix'?'':v,v==='__mix')+'</select></div><span class="amt num">'+e0(g.t)+'</span></div>';
+}
+function impHolderField(){
+  return '<label style="margin-top:0">Votre nom sur les relevés (pour repérer vos virements tout seul)<input data-imp="holder" value="'+esc(impHolderText())+'" placeholder="Ex : DUPONT KOUAKOU" autocomplete="off"></label>';
+}
+function impSecVir(){
+  var gs=impGroups(function(x){return x.tr&&x.flag!=='noted'&&(x.flag==='interne'||x.catId==='autre'||x.chg);});
+  if(!gs.length)return '';
+  return '<div class="sec"><h2>Virements</h2></div><p class="hint" style="margin:0 0 8px">Un virement vers un de vos propres comptes n\'est pas une dépense : je le laisse de côté. Dites-moi lesquels sont à vous ; l\'appli s\'en souviendra.</p>'+
+    impHolderField()+'<div class="group" style="margin-top:10px">'+gs.slice(0,12).map(impGroupRow).join('')+'</div>'+
+    (gs.length>12?'<p class="hint">+ '+(gs.length-12)+' autres virements dans la liste plus bas.</p>':'');
+}
+function impSecTri(){
+  var gs=impGroups(function(x){return !x.tr&&((x.flag===''&&x.catId==='autre')||x.chg);});
+  if(!gs.length)return '';
+  var n=imp.triAll?gs.length:Math.min(8,gs.length);
+  return '<div class="sec"><h2>À classer</h2></div><p class="hint" style="margin:0 0 8px">Je n\'ai pas reconnu ces commerçants. Choisissez une catégorie, ou créez-en une : tout ce commerçant y sera rangé et l\'appli s\'en souviendra.</p>'+
+    '<div class="group">'+gs.slice(0,n).map(impGroupRow).join('')+'</div>'+
+    (gs.length>n?'<div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-act="impTriAll">Voir les '+(gs.length-n)+' autres</button></div>':'');
+}
+function impNewCatsNote(){
+  var c={};
+  imp.items.forEach(function(x){if(/^new:/.test(x.catId)&&x.on)c[x.catId]=(c[x.catId]||0)+1;});
+  var ks=Object.keys(c);if(!ks.length)return '';
+  return '<div class="tip sum" style="margin-top:10px">🆕 Pour mieux ranger vos dépenses, je vais créer '+(ks.length>1?'ces catégories':'cette catégorie')+' : '+ks.map(function(id){var n=imp.newCats[id]||{icon:'🏷️',name:'?'};return esc(n.icon+' '+n.name)+' ('+c[id]+')';}).join(', ')+'. Vous pouvez changer la catégorie de n\'importe quelle ligne.</div>';
+}
+function impApplyTo(idx,v){
+  idx.forEach(function(i){
+    var it=imp.items[i];if(!it)return;
+    if(v==='__own'){it.flag='interne';it.on=false;it.own=true;}
+    else{if(it.flag==='interne'){it.flag='';it.on=true;}it.catId=v;it.own=false;}
+    it.chg=true;impEdit(it);
+  });
+}
+function impReshow(){if(imp.mode==='ranger')rgShow(true);else{impAnalyse();impShowPreview(true);}}
+var NC_ICONS=['🔨','🏋️','🎓','🐾','✈️','🎁','💇','🛠️','🧒','🚲','🎮','📚'];
+function impNewCatScreen(target){
+  imp.step='newcat';imp.target=target;
+  impShow('Nouvelle catégorie',
+    '<p style="margin-top:6px">Donnez un nom à cette catégorie. Elle sera ajoutée à votre budget (à 0 € prévu au début) et ces dépenses y seront rangées.</p>'+
+    '<label>Nom<input id="nc-name" placeholder="Ex : Sport" maxlength="40" autocomplete="off"></label>'+
+    '<label>Icône (un emoji)<input id="nc-icon" maxlength="4" value="🏷️" autocomplete="off"></label>'+
+    '<div class="btns" style="margin-top:8px;justify-content:flex-start">'+NC_ICONS.map(function(e){return '<button type="button" class="btn small" data-act="impIcon" data-v="'+e+'" aria-label="Icône '+e+'">'+e+'</button>';}).join('')+'</div>'+
+    '<div class="btns"><button type="button" class="btn" data-act="impNcCancel">Annuler</button><button type="button" class="btn primary" data-act="impNcOk">Créer et classer</button></div>');
+  setTimeout(function(){var i=$('#nc-name');if(i)i.focus();},80);
+}
+function impNcOk(){
+  if(!imp||imp.step!=='newcat')return;
+  var nm=(($('#nc-name')||{}).value||'').trim().slice(0,40),ic=(($('#nc-icon')||{}).value||'').trim()||'🏷️';
+  if(!nm){toast('Donnez un nom à la catégorie');return;}
+  var key=impNrm(nm),id=null;
+  S.categories.forEach(function(c){if(!id&&impNrm(c.name)===key)id=c.id;});
+  Object.keys(imp.newCats).forEach(function(k){if(!id&&impNrm(imp.newCats[k].name)===key)id=k;});
+  if(!id){id='new:c'+(++imp.ncN);imp.newCats[id]={icon:ic.slice(0,4),name:nm,custom:true};}
+  var t=imp.target||{},idx=t.key!=null?impKeyIdx(t.key):(t.i!=null?[t.i]:[]);
+  impApplyTo(idx,id);imp.target=null;impReshow();
+}
+function impNcCancel(){if(!imp)return;imp.target=null;impReshow();}
+/* Crée pour de bon les catégories proposées qui servent encore, et remplace leur numéro provisoire. */
+function impMakeCats(pick){
+  var used={},map={};
+  pick.forEach(function(x){if(/^new:/.test(x.catId))used[x.catId]=1;});
+  Object.keys(used).forEach(function(id){
+    var nc=imp.newCats&&imp.newCats[id];
+    if(!nc){map[id]='autre';return;}
+    var ex=S.categories.filter(function(c){return impNrm(c.name)===impNrm(nc.name);})[0];
+    if(ex){map[id]=ex.id;return;}
+    var d=nc.extra?IMP_EXTRA[nc.extra]:{},cid=(nc.extra&&!S.categories.some(function(c){return c.id===nc.extra;}))?nc.extra:uid();
+    S.categories.splice(Math.max(0,S.categories.length-1),0,{id:cid,icon:nc.icon,name:nc.name,save:false,fixed:!!d.fixed,need:!!d.need});
+    map[id]=cid;
+  });
+  imp.items.forEach(function(x){if(map[x.catId])x.catId=map[x.catId];});
+  return map;
+}
+
 function impFilesHTML(){
   var h='<div class="group">';
   imp.files.forEach(function(f,i){
@@ -3792,8 +3994,9 @@ function impFilesHTML(){
   });
   return h+'</div>';
 }
-function impShowPreview(){
+function impShowPreview(keep){
   imp.step='preview';
+  var sc0=$('.sheet-b'),st0=(keep&&sc0)?sc0.scrollTop:0;
   var a=imp.an,h='',pl=planFor(curMonth()).planned||{},hasPlan=Object.keys(pl).some(function(k){return pl[k]>0;});
   var fl=imp.items.reduce(function(o,x){if(x.flag)o[x.flag]=(o[x.flag]||0)+1;return o;},{});
   var title=imp.mode==='start'?'Votre analyse':'Votre relevé';
@@ -3812,11 +4015,15 @@ function impShowPreview(){
   if(imp.dupF)notes+='<div class="tip sum" style="margin-top:10px">♻️ '+imp.dupF+' opération'+(imp.dupF>1?'s':'')+' présente'+(imp.dupF>1?'s':'')+' dans deux fichiers (périodes qui se chevauchent) : comptée'+(imp.dupF>1?'s':'')+' une seule fois.</div>';
   if(fl.interne)notes+='<div class="tip sum" style="margin-top:10px">🔁 '+fl.interne+' ligne'+(fl.interne>1?'s ressemblent':' ressemble')+' à un virement entre vos propres comptes : décochée'+(fl.interne>1?'s':'')+' pour ne pas compter deux fois.</div>';
   if(fl.noted)notes+='<div class="tip sum" style="margin-top:10px">✍️ '+fl.noted+' ligne'+(fl.noted>1?'s ont':' a')+' le même montant qu\'une dépense que vous aviez déjà notée : décochée'+(fl.noted>1?'s':'')+' par prudence. Cochez-les si ce sont d\'autres achats.</div>';
+  if(imp.ownN>0)notes+='<div class="tip sum" style="margin-top:10px">↔ '+imp.ownN+' virement'+(imp.ownN>1?'s':'')+' reçu'+(imp.ownN>1?'s':'')+' de vos propres comptes ne compte'+(imp.ownN>1?'nt':'')+' pas comme revenu.</div>';
   if(fl.carte)notes+='<div class="tip sum" style="margin-top:10px">💳 '+fl.carte+' ligne'+(fl.carte>1?'s ressemblent':' ressemble')+' au prélèvement mensuel d\'une carte à débit différé. Si vous importez aussi le détail de cette carte, décochez-'+(fl.carte>1?'les':'la')+' pour ne pas compter deux fois.</div>';
   if(imp.ptMonths.length)notes+='<div class="banner" style="margin-top:10px">🗓️ Au Point du mois de '+esc(imp.ptMonths.map(function(m){return monthLabel(m).toLowerCase();}).join(', '))+', vos validations seront remplacées par le relevé, pour ne rien compter deux fois. Vous pourrez refaire le Point ensuite.</div>';
   if(imp.nBad>0)notes+='<p class="hint">'+imp.nBad+' ligne'+(imp.nBad>1?'s':'')+' sans date ou sans montant '+(imp.nBad>1?'ont':'a')+' été ignorée'+(imp.nBad>1?'s':'')+' (titres, totaux…).</p>';
   if(a.span<2.5)notes+='<div class="tip sum" style="margin-top:10px">📅 Vous n\'avez ajouté que '+(a.span<1.5?'un mois':'quelques semaines')+' de relevé : les charges fixes et les moyennes sont moins sûres. Ajoutez d\'autres mois pour une analyse plus fiable.</div>';
+  notes+=impNewCatsNote();
   h+=notes;
+  h+=impSecVir();
+  h+=impSecTri();
   h+='<div id="imp-fx">'+impFxHTML()+'</div>';
   /* À surveiller */
   var watch='';
@@ -3849,6 +4056,7 @@ function impShowPreview(){
   h+=impInput()+'<div class="btns"><button type="button" class="btn small" data-act="impMap">Les colonnes sont mal lues ? Corriger</button><button type="button" class="btn small" data-act="impBack">Recommencer</button></div>';
   h+='<div class="imp-bar" id="imp-bar">'+impBarHTML()+'</div>';
   impShow(title,h);
+  if(keep){var sc1=$('.sheet-b');if(sc1)sc1.scrollTop=st0;}
 }
 function impRefreshBar(){var b=$('#imp-bar');if(b)b.innerHTML=impBarHTML();}
 function impChange(el){
@@ -3856,7 +4064,17 @@ function impChange(el){
   if(!imp)return;
   var f=imp.files[imp.mapIdx],m=f&&f.map,o=f&&f.opts;
   if(k==='on'){var it=imp.items[i];if(!it)return;it.on=el.checked;var row=$('#il'+i);if(row)row.classList.toggle('off',!it.on);impRefreshBar();}
-  else if(k==='cat'){var it2=imp.items[i];if(it2){it2.catId=el.value;it2.chg=true;}}
+  else if(k==='cat'){
+    var cv=el.value;
+    if(cv==='__new'){impNewCatScreen({i:i});return;}
+    impApplyTo([i],cv);impReshow();
+  }
+  else if(k==='grp'){
+    var gv=el.value;if(gv==='__mix')return;
+    if(gv==='__new'){impNewCatScreen({key:el.dataset.k});return;}
+    impApplyTo(impKeyIdx(el.dataset.k),gv);impReshow();
+  }
+  else if(k==='holder'){imp.holder=el.value;if(imp.mode==='ranger'){rgBuild();rgShow(true);}else{impPrepare();impShowPreview(true);}}
   else if(k==='fx'){
     var key=el.dataset.k;imp.fxOff[key]=el.checked?0:1;
     var box=$('#imp-fx');if(box){var sc=$('.sheet-b');var st=sc?sc.scrollTop:0;box.innerHTML=impFxHTML();if(sc)sc.scrollTop=st;}
@@ -3882,14 +4100,20 @@ function impCommit(){
   var pick=imp.items.filter(function(x){return x.on;}),months={},latest='';
   if(!pick.length){toast('Cochez au moins une dépense');return false;}
   safeSnap('releve');
+  impMakeCats(pick);
+  impAnalyse();
   pick.forEach(function(x){months[x.date.slice(0,7)]=1;if(x.date>latest)latest=x.date;});
   S.expenses=S.expenses.filter(function(e){return !(e.pt&&months[e.date.slice(0,7)]);});
   Object.keys(months).forEach(function(m){if(S.pv&&S.pv[m])delete S.pv[m];});
   if(!S.mr)S.mr={};
+  function learn(k,v){if(k&&(S.mr[k]||Object.keys(S.mr).length<500))S.mr[k]=v;}
   pick.forEach(function(x){
     S.expenses.push({id:uid(),date:x.date,label:x.label,catId:x.catId,amount:x.amt,h:x.h,k:x.key});
-    if(x.chg&&x.key&&(S.mr[x.key]||Object.keys(S.mr).length<500))S.mr[x.key]=x.catId;
+    if(x.chg)learn(x.key,x.catId);
   });
+  imp.items.forEach(function(x){if(x.chg&&x.flag==='interne'&&x.own)learn(x.key,'@interne');});
+  var ht=(imp.holder!=null?imp.holder:(imp.holderAuto||'')).trim();
+  if(ht)S.meta.holder=ht.slice(0,60);else if(imp.holder!=null)delete S.meta.holder;
   var first=!S.ann,n=pick.length,saved=annSaveFx();
   ui.month=latest.slice(0,7);ui.filter='';ui.search='';
   if(saved>0){if(first)annSetVariables();annApply();}
@@ -4010,7 +4234,7 @@ function viewAnnee(){
   if(!ins.length)h+='<div class="empty">Aucun revenu régulier : ajoutez-le ici ou dans le Budget.</div>';
   h+=ins.map(function(f){return '<button class="row" data-act="fxEdit" data-id="'+esc(f.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(f.label)+'</b><span class="sub">'+esc(fxFreqTxt(f.freq))+'</span></span><span class="amt num">'+e2(f.amount)+'</span></button>';}).join('');
   h+='</div><p class="hint">Quand vous changez une charge fixe ou un revenu, les 12 mois sont recalculés (les ajustements faits mois par mois sont alors remplacés).</p>';
-  h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Ajouter d\'autres relevés</button></div>';
+  h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Ajouter d\'autres relevés</button>'+(S.expenses.some(function(e){return e.h&&!e.pt;})?'<button class="btn" data-act="rgOpen">🧹 Ranger mes dépenses</button>':'')+'</div>';
   return h;
 }
 function annVar(el){
@@ -4064,6 +4288,102 @@ function fxSheet(id,kind){
       if(f)S.fx[S.fx.indexOf(f)]=it;else S.fx.push(it);
       annApply();done('Mois recalculés ✅');
     });
+}
+
+/* Recalcule les dépenses variables habituelles à partir de tout ce qui a été importé (après un rangement), puis les 12 mois. */
+function annRebuildVb(){
+  var hist=S.expenses.filter(function(e){return e.h&&!e.pt;});
+  if(!hist.length)return;
+  var fixed={},from='9999-99-99',to='0000-00-00',vb={};
+  (S.fx||[]).forEach(function(f){if(f.kind!=='in'&&f.on!==false)fixed[f.key]=1;});
+  hist.forEach(function(e){if(e.date<from)from=e.date;if(e.date>to)to=e.date;});
+  var span=impSpan(from,to);
+  hist.forEach(function(e){
+    var k=e.k||impKey(e.label);
+    if(fixed[k]||e.amount>=300||impIsSave(e.catId))return;
+    var c=S.categories.some(function(x){return x.id===e.catId;})?e.catId:'autre';
+    vb[c]=(vb[c]||0)+e.amount;
+  });
+  S.vb={};
+  S.categories.forEach(function(c){if(c.id!=='credits')S.vb[c.id]=Math.round((vb[c.id]||0)/span/5)*5;});
+  annApply();
+}
+
+/* ───────────── Ranger ce qui est déjà importé ─────────────
+   Regroupe les dépenses importées par commerçant : on corrige la catégorie, on crée une catégorie,
+   on retire les virements vers ses propres comptes. Rien n'est envoyé nulle part. */
+function rgBuild(){
+  imp.items=[];
+  S.expenses.forEach(function(e){
+    if(!e.h||e.pt)return;
+    var key=e.k||impKey(e.label),cur=S.categories.some(function(c){return c.id===e.catId;})?e.catId:'autre';
+    var it={eid:e.id,date:e.date,amt:e.amount,label:e.label,key:key,orig:cur,catId:cur,flag:'',on:true,chg:false,tr:false,h:e.h,sug:false};
+    var ed=imp.ed[e.h];
+    if(ed){it.catId=ed.catId;it.flag=ed.flag;it.on=ed.on;it.chg=ed.chg;it.own=ed.own;}
+    else if(cur==='autre'){
+      var learned=S.mr&&S.mr[key];
+      if(learned==='@interne'||(!learned&&impOwnName(e.label))){it.flag='interne';it.on=false;it.own=true;it.sug=true;}
+      else{var sg=impCategorize(e.label,key).catId;if(sg!=='autre'){it.catId=sg;it.sug=true;}}
+    }
+    imp.items.push(it);
+  });
+}
+function rgOpen(){
+  if(!S.expenses.some(function(e){return e.h&&!e.pt;})){toast("Rien d'importé à ranger pour le moment");return;}
+  imp=impNewState('ranger');
+  openSheet('Ranger mes dépenses','',function(){if(imp&&imp.step==='ranger')return rgCommit();return false;});
+  rgBuild();rgShow(false);
+}
+function rgChanged(){return imp.items.filter(function(x){return x.flag==='interne'||x.catId!==x.orig;});}
+function rgBarHTML(){
+  var ch=rgChanged(),own=ch.filter(function(x){return x.flag==='interne';}),mv=ch.length-own.length,t=0;
+  own.forEach(function(x){t+=x.amt;});
+  var txt=ch.length?('Appliquer'+(mv?' · '+mv+' rangée'+(mv>1?'s':''):'')+(own.length?' · '+own.length+' retirée'+(own.length>1?'s':'')+' ('+e0(t)+')':'')):'Rien à changer';
+  return (S.ann?'<label style="display:flex;align-items:flex-start;gap:10px;margin:0 0 8px;font-size:13px;line-height:1.35"><input type="checkbox" id="rg-recalc" checked style="flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--primary)"><span>Recalculer « Mon année » avec ce classement<br><span class="muted">Vos montants prévus pour les dépenses variables seront remplacés.</span></span></label>':'')+
+    '<button class="btn primary big" type="submit"'+(ch.length?'':' disabled')+'>'+esc(txt)+'</button>';
+}
+function rgShow(keep){
+  imp.step='ranger';
+  var sc=$('.sheet-b'),st=(keep&&sc)?sc.scrollTop:0;
+  var todo=impGroups(function(x){return x.orig==='autre';}),done2=impGroups(function(x){return x.orig!=='autre';});
+  var nd=imp.rgAll?done2.length:Math.min(10,done2.length);
+  var h='<p style="margin-top:6px">Voici vos dépenses importées, regroupées par commerçant. Rangez celles qui sont mal classées et retirez les virements vers vos propres comptes (ce n\'est pas une dépense). Vos choix sont retenus pour les prochains relevés.</p>';
+  h+=impHolderField();
+  h+='<div class="sec"><h2>À ranger</h2></div>';
+  h+=todo.length?'<div class="group">'+todo.map(impGroupRow).join('')+'</div>':'<div class="group"><div class="empty">Tout est déjà rangé 🎉</div></div>';
+  if(imp.items.some(function(x){return x.sug;}))h+='<p class="hint">Les choix proposés par l\'appli sont déjà sélectionnés : vérifiez-les, puis appuyez sur « Appliquer ».</p>';
+  if(done2.length){
+    h+='<div class="sec"><h2>Déjà rangées</h2></div><div class="group">'+done2.slice(0,nd).map(impGroupRow).join('')+'</div>';
+    if(done2.length>nd)h+='<div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-act="rgMore">Voir les '+(done2.length-nd)+' autres</button></div>';
+  }
+  h+='<div class="imp-bar" id="imp-bar">'+rgBarHTML()+'</div>';
+  impShow('Ranger mes dépenses',h);
+  if(keep){var s2=$('.sheet-b');if(s2)s2.scrollTop=st;}
+}
+function rgCommit(){
+  var ch=rgChanged();
+  if(!ch.length){toast('Rien à changer');return false;}
+  var rc=$('#rg-recalc'),recalc=!!(rc&&rc.checked);
+  safeSnap('rangement');
+  impMakeCats(imp.items.filter(function(x){return x.flag!=='interne'&&x.catId!==x.orig;}));
+  if(!S.mr)S.mr={};
+  function learn(k,v){if(k&&(S.mr[k]||Object.keys(S.mr).length<500))S.mr[k]=v;}
+  var byId={},ownK={},recat={},nMove=0,nDel=0;
+  imp.items.forEach(function(x){byId[x.eid]=x;});
+  imp.items.forEach(function(x){
+    if(x.flag==='interne'){ownK[x.key]=1;learn(x.key,'@interne');}
+    else if(x.catId!==x.orig){recat[x.key]=x.catId;learn(x.key,x.catId);}
+  });
+  S.expenses=S.expenses.filter(function(e){var x=byId[e.id];if(x&&x.flag==='interne'){nDel++;return false;}return true;});
+  S.expenses.forEach(function(e){var x=byId[e.id];if(x&&x.flag!=='interne'&&x.catId!==x.orig){e.catId=x.catId;nMove++;}});
+  S.fx=(S.fx||[]).filter(function(f){return !ownK[f.key];});
+  S.fx.forEach(function(f){if(f.kind==='out'&&recat[f.key])f.catId=recat[f.key];});
+  var ht=(imp.holder!=null?imp.holder:'').trim();
+  if(ht)S.meta.holder=ht.slice(0,60);else if(imp.holder!=null)delete S.meta.holder;
+  if(S.ann){if(recalc)annRebuildVb();else annApply();}
+  save();imp=null;render();
+  toast((nMove?nMove+' dépense'+(nMove>1?'s':'')+' rangée'+(nMove>1?'s':''):'')+(nMove&&nDel?' · ':'')+(nDel?nDel+' virement'+(nDel>1?'s':'')+' retiré'+(nDel>1?'s':''):'')+' ✅');
+  return true;
 }
 
 /* ───────────── Actions ───────────── */
@@ -4125,6 +4445,12 @@ var A={
   exportJSON:exportJSON,exportCSV:exportCSV,
   importJSON:function(){var f=$('#file-in');if(f)f.click();},
   importCSV:function(){impOpen('');},
+  impTriAll:function(){if(imp){imp.triAll=true;impReshow();}},
+  rgMore:function(){if(imp){imp.rgAll=true;rgShow(true);}},
+  rgOpen:function(){rgOpen();},
+  impIcon:function(d){var i=$('#nc-icon');if(i)i.value=d.v;},
+  impNcOk:function(){impNcOk();},
+  impNcCancel:function(){impNcCancel();},
   importStart:function(){impOpen('start');},
   startImport:function(){S=blankState();save();persistAsk();clearDraft();ui.onb=newOnb();ui.month=curMonth();location.hash='#/annee';render();window.scrollTo(0,0);impOpen('start');},
   impPick:function(){var f=$('#csv-in');if(f)f.click();},
