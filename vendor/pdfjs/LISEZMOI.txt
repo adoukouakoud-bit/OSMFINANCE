@@ -1,0 +1,2 @@
+pdf.js 6.5.438 (build « legacy », minifié), par la Mozilla Foundation, licence Apache 2.0 (voir LICENSE).
+Chargé seulement quand on importe un relevé PDF ; lit le fichier sur l appareil, sans aucune connexion.

@@ -611,6 +611,9 @@ button.lk{background:none;border:0;padding:0;color:var(--link);text-decoration:u
 @keyframes nin{from{opacity:0;transform:translateY(-24px) scale(.97)}to{opacity:1;transform:none}}
 @media (min-width:900px){.notif{left:240px;right:20px;margin:0}}
 
+/* Mon année */
+.row input.ann-in{width:96px;margin-top:0;padding:8px 10px;text-align:right;font-size:16px}
+.sec .btn.small{margin:0}
 /* Import d'un relevé */
 .imp-l{display:flex;align-items:flex-start;gap:12px;padding:11px 14px}
 .imp-l>input[type=checkbox]{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--primary)}
@@ -761,7 +764,7 @@ function defaultCategories(){
 }
 function blankState(){
   return {v:2,meta:{created:todayISO(),lastBackup:todayISO()},plans:{},wealthLog:{},categories:defaultCategories(),expenses:[],points:{},pv:{},mr:{},
-    safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[],annual:[]};
+    safety:{monthly:0,saved:0},goals:[],investments:[],assets:{cash:0,savings:0,home:0,goods:0,other:0},debts:[],annual:[],fx:[],vb:{},ann:null};
 }
 function planFor(m){
   var ks=Object.keys(S.plans).sort();
@@ -874,10 +877,17 @@ function normalize(o){
     var pm={};Object.keys(p).forEach(function(cid){var v=Number(p[cid]);if(isFinite(v)&&v>=0)pm[String(cid).slice(0,40)]=v;});
     n.pv[k]=pm;
   });
-  n.expenses=arr(o.expenses).map(function(e){var r={id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};if(e.pot)r.pot=true;if(e.pt)r.pt=true;if(typeof e.h==='string'&&e.h)r.h=e.h.slice(0,90);return r;});
+  n.expenses=arr(o.expenses).map(function(e){var r={id:id(e.id),date:dt(e.date),label:str(e.label),catId:str(e.catId,40),amount:nm(e.amount)};if(e.pot)r.pot=true;if(e.pt)r.pt=true;if(typeof e.h==='string'&&e.h)r.h=e.h.slice(0,90);if(typeof e.k==='string'&&e.k)r.k=e.k.slice(0,40);return r;});
   /* Catégories apprises à l'import d'un relevé : { commerçant : idCatégorie } */
   if(o.mr&&typeof o.mr==='object'&&!Array.isArray(o.mr))Object.keys(o.mr).slice(0,500).forEach(function(k){var v=o.mr[k];if(typeof v==='string'&&v&&k.length<=60)n.mr[k.slice(0,60)]=v.slice(0,40);});
   n.annual=arr(o.annual).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:id(x.id),name:str(x.name),amount:Math.max(0,nm(x.amount))};}).filter(function(x){return x.name||x.amount>0;});
+  /* Charges fixes et revenus réguliers repérés dans les relevés ; dépenses variables habituelles ; début de « Mon année » */
+  n.fx=arr(o.fx).filter(function(x){return x&&typeof x==='object';}).slice(0,300).map(function(x){
+    var f=Math.round(nm(x.freq));if([1,2,3,6,12].indexOf(f)<0)f=1;
+    return {id:id(x.id),kind:x.kind==='in'?'in':'out',key:str(x.key,60),label:str(x.label,60),catId:str(x.catId,40),amount:Math.max(0,Math.round(nm(x.amount)*100)/100),freq:f,next:/^\d{4}-\d{2}-\d{2}$/.test(x.next)?x.next:'',approx:!!x.approx,on:x.on!==false};
+  });
+  if(o.vb&&typeof o.vb==='object'&&!Array.isArray(o.vb))Object.keys(o.vb).slice(0,60).forEach(function(k){var v=nm(o.vb[k]);if(v>=0&&k.length<=40)n.vb[k]=Math.round(v*100)/100;});
+  if(o.ann&&typeof o.ann==='object'&&ymOK(String(o.ann.start)))n.ann={start:String(o.ann.start)};
   if(o.safety)n.safety={monthly:nm(o.safety.monthly),saved:nm(o.safety.saved)};
   n.goals=arr(o.goals).map(function(g){return {id:id(g.id),name:str(g.name),target:nm(g.target),saved:nm(g.saved),date:dt(g.date)};});
   n.investments=arr(o.investments).map(function(v){var t=Math.round(nm(v.type));return {id:id(v.id),name:str(v.name),type:(t>=0&&t<TYPES.length)?t:4,invested:nm(v.invested),value:nm(v.value)};});
@@ -1214,7 +1224,7 @@ function hero(m,t){
 function viewHome(){
   var m=ui.month,t=calc(m),w=wealth(),h=monthSwitch();
   if(!t.incomeList.length&&!S.expenses.length){
-    h+='<section class="group pad" style="margin-bottom:12px"><h2>👋 Pour bien démarrer</h2><ol style="padding-left:20px;margin-top:8px;display:grid;gap:6px">'+
+    h+='<section class="group pad" style="margin-bottom:12px"><h2>👋 Pour bien démarrer</h2><p class="muted" style="margin:6px 0 10px">Le plus rapide : ajoutez vos 3 derniers relevés de compte. L\'appli repère vos revenus, vos charges fixes et prépare vos 12 prochains mois.</p><button class="btn primary big" data-act="importStart" style="margin-bottom:12px">📥 Partir de mes relevés bancaires</button><p class="hint" style="margin:0 0 6px">Ou à la main :</p><ol style="padding-left:20px;margin-top:8px;display:grid;gap:6px">'+
       '<li>Dans <a href="#/budget">Budget</a>, écrivez ce que vous gagnez et combien vous voulez dépenser par catégorie.</li>'+
       '<li>Chaque fin de mois, faites le <a href="#/point">point</a> (2 minutes) : validez vos postes d\'un geste. Un achat à noter tout de suite ? Le bouton ＋.</li><li>Revenez ici : tout se calcule tout seul.</li></ol></section>';
   }else if(!S.expenses.length&&t.incomeList.length&&m===curMonth()){
@@ -1231,9 +1241,18 @@ function viewHome(){
   h+=hero(m,t);
   h+='<div class="trio duo"><div><div class="k-l">💵 Je gagne</div><div class="k-v num">'+e0(t.income)+'</div></div>'+
     '<div><div class="k-l">🛒 J\'ai dépensé</div><div class="k-v num">'+e0(t.living)+'</div>'+(t.saved>0?'<div class="sub" style="font-size:12px">+ '+e0(t.saved)+' de côté</div>':'')+'</div></div>';
+  h+=annCard();
   h+=wealthCard(w,homeGap);
   h+=nextCard();
   return h;
+}
+function annCard(){
+  if((S.fx||[]).length&&S.ann){
+    var ms=annMonths(),t=0;ms.forEach(function(m){t+=annRow(m).left;});t/=ms.length;
+    return '<a class="group pad wcard" href="#/annee" style="margin-top:12px"><div class="r1"><span class="wl">📅 Mon année</span><span class="go">Détail ›</span></div><div class="wv num'+(t<0?' neg':'')+'">'+(t<0?'−':'')+e0(Math.abs(t))+' <small class="muted" style="font-size:14px;font-weight:600">par mois</small></div><div class="ws">Reste prévu en moyenne sur vos 12 prochains mois, une fois les charges fixes et vos dépenses habituelles comptées.</div></a>';
+  }
+  if(S.meta.hideGuide||(!S.expenses.length&&!calc(ui.month).incomeList.length))return '';
+  return '<div class="group pad" style="margin-top:12px"><b>📥 Gagnez du temps</b><p class="muted" style="margin:4px 0 10px">Ajoutez vos 3 derniers relevés de compte (PDF ou CSV) : l\'appli repère vos charges fixes et prépare vos 12 prochains mois.</p><button class="btn" data-act="importStart" style="margin:0">Ajouter mes relevés</button></div>';
 }
 function wealthCard(w,homeGap){
   var empty=w.possessed===0&&w.owed===0,pm=shiftMonth(curMonth(),-1),prev=wealthAt(pm),h;
@@ -1248,6 +1267,7 @@ function wealthCard(w,homeGap){
 function viewBudget(){
   var m=ui.month,t=calc(m),h=monthSwitch();
   h+='<p class="muted role">Ici : le plan du mois, ce que vous gagnez et ce que vous prévoyez de dépenser. Pour noter ce qui s\'est passé : le bouton ＋ pour un achat, ou le <a href="#/point">Point</a> pour tout le mois.</p>';
+  h+=(S.fx||[]).length?'<a class="group pad wcard" href="#/annee" style="margin:0 0 4px"><div class="r1"><span class="wl">📅 Mon année</span><span class="go">Voir ›</span></div><div class="ws">Vos 12 prochains mois, avec charges fixes et dépenses variables.</div></a>':'<button class="btn" data-act="importStart" style="margin:0 0 4px">📥 Remplir mon budget avec mes relevés</button>';
   h+='<div class="sec"><h2>Ce que je gagne chaque mois</h2><button class="btn small" data-act="addIncome">+ Ajouter</button></div><div class="group">';
   if(!t.incomeList.length)h+='<div class="empty"><b>Aucun revenu pour le moment</b>Ajoutez votre salaire et vos autres revenus (loyers reçus, primes…).</div>';
   h+=t.incomeList.map(function(i){return '<button class="row" data-act="editIncome" data-id="'+esc(i.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(i.label||'Revenu')+'</b>'+(i.variable?' <span class="chip info" style="margin-top:0">varie</span>':'')+'</span><span class="amt num">'+e0(i.amount)+'</span></button>';}).join('');
@@ -1303,7 +1323,7 @@ function viewDepenses(){
   h+='<div class="chips"><button class="'+(ui.filter?'':'on')+'" data-act="filterCat" data-id="">Toutes</button>'+
     S.categories.map(function(c){return '<button class="'+(ui.filter===c.id?'on':'')+'" data-act="filterCat" data-id="'+esc(c.id)+'">'+esc(c.icon)+' '+esc(c.name)+'</button>';}).join('')+'</div>';
   h+='<div id="exp-list">'+expenseListHTML()+'</div>';
-  h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Importer un relevé de ma banque</button><button class="btn" data-act="exportCSV">⬇️ Exporter mes dépenses (tableur)</button></div>';
+  h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Importer des relevés (PDF ou CSV)</button><button class="btn" data-act="exportCSV">⬇️ Exporter mes dépenses (tableur)</button></div>';
   return h;
 }
 function viewEpargne(){
@@ -1618,8 +1638,8 @@ function viewReglages(){
     '<div class="btns"><button class="btn primary" data-act="exportJSON">💾 Sauvegarder mes données</button><button class="btn" data-act="importJSON">📂 Restaurer une sauvegarde</button></div>'+
     '<input type="file" id="file-in" accept="application/json,.json" hidden>'+
     '<p class="hint">Dernière sauvegarde : '+esc(S.meta.lastBackup?fmtDay(S.meta.lastBackup):'jamais')+'</p>'+
-    '<div class="btns"><button class="btn" data-act="importCSV">📥 Importer un relevé de ma banque</button><button class="btn" data-act="exportCSV">⬇️ Exporter les dépenses (tableur)</button></div>'+
-    '<p class="hint">Importer un relevé : téléchargez-le en CSV sur le site de votre banque (Revolut, N26 et les banques françaises marchent). Il est lu sur cet appareil et n\'est envoyé nulle part.</p></div>';
+    '<div class="btns"><button class="btn" data-act="importCSV">📥 Importer des relevés (PDF ou CSV)</button><button class="btn" data-act="exportCSV">⬇️ Exporter les dépenses (tableur)</button></div>'+
+    '<p class="hint">Importer des relevés : le PDF de chaque mois ou le CSV de votre banque (Revolut, N26 et les banques françaises). Plusieurs fichiers d\'un coup, lus sur cet appareil et envoyés nulle part.</p></div>';
   h+='<div class="sec"><h2>Sauvegarde automatique</h2></div><div class="group pad">'+
     '<p class="muted small">Chaque jour, l\'appli garde une copie de vos données sur cet appareil (les 30 dernières). Si vous vous trompez ou effacez quelque chose, vous pouvez revenir en arrière.</p>'+
     '<p class="small" id="snap-status" aria-live="polite">Vérification…</p><p class="small muted" id="snap-persist"></p>'+
@@ -1627,7 +1647,7 @@ function viewReglages(){
     '<p class="hint">Ces copies restent sur votre appareil, comme vos données. Pour être protégé si vous perdez ou changez de téléphone, enregistrez aussi une sauvegarde dans vos fichiers (iCloud, Drive…) avec « Sauvegarder mes données ».</p></div>';
   h+='<div class="sec"><h2>Zone sensible</h2></div><div class="group pad"><div class="btns" style="margin-top:0"><button class="btn" data-act="loadSample">Charger des données d\'exemple</button><button class="btn danger" data-act="resetAll">Tout effacer</button></div>'+
     '<p class="hint">Ces deux boutons remplacent tout ce que vous avez saisi. Les exemples gardent une copie de vos données ; « Tout effacer » supprime aussi les copies automatiques. Pensez à sauvegarder avant.</p></div>';
-  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.11.0</p></div>';
+  h+='<div style="text-align:center;margin-top:26px">'+logo('mini')+'<p class="hint" style="margin-top:12px">L\'ouvrage de ses mains · version 2.12.0</p></div>';
   return h;
 }
 /* ───────────── Premier lancement : visite en diapositives + questionnaire ───────────── */
@@ -1748,7 +1768,8 @@ function viewWelcome(){
     '<li><span>✋</span><span><b>Pas besoin d\'être expert.</b><br><span class="muted">Des mots simples et des exemples à chaque étape.</span></span></li>'+
     '<li><span>🎯</span><span><b>Budget, dépenses, épargne, patrimoine.</b><br><span class="muted">Tout au même endroit, avec un bilan pour comparer vos mois et vos années, et un conseil par jour.</span></span></li></ul>'+
     '<button class="vid-card" data-act="playIntro"><span class="pl" aria-hidden="true">▶</span><span><b>Voir la présentation en vidéo</b><small>1 min 13</small></span></button>'+
-    '<button class="btn primary big cta" data-act="startTour"><span>👀 Découvrir avec des exemples</span><small>7 diapositives · 1 minute · rien n\'est enregistré</small></button>'+
+    '<button class="btn primary big cta" data-act="startImport"><span>📥 Partir de mes relevés bancaires</span><small>Le plus rapide · vos 3 derniers relevés (PDF ou CSV) · lus sur votre appareil</small></button>'+
+    '<button class="btn big cta" data-act="startTour"><span>👀 Découvrir avec des exemples</span><small>7 diapositives · 1 minute · rien n\'est enregistré</small></button>'+
     '<button class="btn big cta" data-act="startWizard"><span>✍️ Commencer avec mes propres chiffres</span><small>Quelques questions · environ 3 minutes</small></button>'+
     '<button class="btn link" data-act="importJSON">📂 J\'ai déjà une sauvegarde</button>'+
     '<input type="file" id="file-in" accept="application/json,.json" hidden></div>';
@@ -2252,7 +2273,7 @@ function viewDonnees(){
 
 /* ───────────── Navigation et affichage ───────────── */
 var NAV=[['home','🏠','Accueil','#/'],['budget','💰','Budget','#/budget'],['point','✅','Point','#/point'],['bilan','📊','Bilan','#/bilan'],['epargne','🎯','Épargne','#/epargne'],['patrimoine','💎','Patrimoine','#/patrimoine']];
-var ROUTES=['budget','depenses','point','bilan','epargne','patrimoine','astuces','reglages','simuler','donnees'];
+var ROUTES=['budget','depenses','point','bilan','epargne','patrimoine','astuces','reglages','simuler','donnees','annee'];
 function route(){var h=location.hash.replace(/^#\/?/,'');return ROUTES.indexOf(h)>=0?h:'home';}
 function render(){
   var app=$('#app');
@@ -2264,11 +2285,11 @@ function render(){
   var r=route(),body;
   if(location.hash.replace(/^#\/?/,'')==='ajout'){try{history.replaceState(null,'',location.pathname+location.search+'#/');}catch(e){}setTimeout(function(){if(S)expenseSheet();},0);}
   if(r!=='point'){ptFlush();ui.pt=null;}
-  var on=(r==='depenses')?'budget':(r==='simuler')?'epargne':r;
+  var on=(r==='depenses'||r==='annee')?'budget':(r==='simuler')?'epargne':r;
   switch(r){
     case 'budget':body=viewBudget();break;case 'depenses':body=viewDepenses();break;case 'bilan':body=viewBilan();break;case 'epargne':body=viewEpargne();break;
     case 'patrimoine':body=viewPatrimoine();break;case 'astuces':body=viewAstuces();break;case 'reglages':body=viewReglages();break;
-    case 'point':body=viewPoint();break;case 'simuler':body=viewSimuler();break;case 'donnees':body=viewDonnees();break;
+    case 'point':body=viewPoint();break;case 'simuler':body=viewSimuler();break;case 'donnees':body=viewDonnees();break;case 'annee':body=viewAnnee();break;
     default:body=viewHome();
   }
   /* Animation d'entrée : seulement quand on change de page, d'onglet ou de mois (pas à chaque enregistrement). */
@@ -2279,7 +2300,7 @@ function render(){
     themeBtn('ibtn')+'<a class="ibtn'+(r==='astuces'?' on':'')+'" href="#/astuces" aria-label="Astuces">💡</a><a class="ibtn'+(r==='reglages'?' on':'')+'" href="#/reglages" aria-label="Réglages et aide">⚙️</a></header>'+
     '<main class="main'+(enter?' enter':'')+'">'+body+'</main>'+fab+'</div>';
   syncNav(on);
-  document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,{depenses:'Dépenses',astuces:'Astuces',reglages:'Réglages',simuler:'Et si…',donnees:'Vos données'}[r]||'Accueil'])[2];
+  document.title='OSM Finance — '+(NAV.filter(function(n){return n[0]===r;})[0]||[0,0,{depenses:'Dépenses',astuces:'Astuces',reglages:'Réglages',simuler:'Et si…',donnees:'Vos données',annee:'Mon année'}[r]||'Accueil'])[2];
   if(r==='reglages')snapStatus();
 }
 
@@ -3145,7 +3166,252 @@ function impRecurring(items){
   return out;
 }
 
-/* Deuxième partie : catégories, aperçu et ajout aux dépenses. */
+/* ───────────── Relevés PDF : du texte positionné aux opérations ─────────────
+   Entrée : pages = [{items:[{s,x,y,w,h}]}] (texte et position de chaque morceau, y vers le haut).
+   Sortie : {rows:[[date,libellé,montant]…] (en-tête incluse), n, check, warn:[…], period} */
+var PDF_AMT_C=/^[+\-\u2212\u2013]?\s*(?:€|eur)?\s*\d[\d .\u00a0\u202f]*,\d{2}\s*(?:€|eur)?\s*[+\-\u2212\u2013]?$/i;
+var PDF_AMT_D=/^[+\-\u2212\u2013]?\s*(?:€|eur)?\s*\d[\d,\u00a0\u202f ]*\.\d{2}\s*(?:€|eur)?\s*[+\-\u2212\u2013]?$/i;
+var PDF_SPECIAL_D=/^((ancien|nouveau) )?solde\b/;            /* peut commencer par une date */
+var PDF_SPECIAL_N=/^(total|totaux|sous total|a reporter|report)\b/; /* jamais sur une ligne datée : « Total Access » est une station-service */
+function pdfDateParts(s){
+  var t=String(s).trim(),m,mo;
+  if((m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{4}|\d{2}))?$/))){
+    var d=+m[1],mm=+m[2],y=m[3]?(m[3].length===2?2000+(+m[3]):+m[3]):null;
+    if(d>=1&&d<=31&&mm>=1&&mm<=12)return {d:d,m:mm,y:y};
+    return null;
+  }
+  if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/)))return {d:+m[3],m:+m[2],y:+m[1]};
+  if((m=t.match(/^(\d{1,2})(?:er)?\s+([A-Za-zÀ-ÿ.]+)\s*(\d{4})?$/))){mo=IMP_MONTHS[impNrm(m[2]).replace(/ /g,'')];if(mo&&+m[1]>=1&&+m[1]<=31)return {d:+m[1],m:mo,y:m[3]?+m[3]:null};}
+  if((m=t.match(/^([A-Za-zÀ-ÿ.]+)\s+(\d{1,2}),?\s*(\d{4})?$/))){mo=IMP_MONTHS[impNrm(m[1]).replace(/ /g,'')];if(mo&&+m[2]>=1&&+m[2]<=31)return {d:+m[2],m:mo,y:m[3]?+m[3]:null};}
+  return null;
+}
+/* 1. Lignes : on regroupe les morceaux de texte situés à la même hauteur, puis ceux qui se touchent. */
+function pdfLines(items){
+  var it=items.filter(function(i){return i&&i.s&&i.s.trim()!=='';}).map(function(i){return {s:i.s,x:i.x,x1:i.x+(i.w||0),y:i.y,h:i.h||8};});
+  if(!it.length)return [];
+  var hs=it.map(function(i){return i.h;}).sort(function(a,b){return a-b;}),mh=hs[Math.floor(hs.length/2)]||8,tol=Math.max(1.5,mh*0.45);
+  it.sort(function(a,b){return b.y-a.y||a.x-b.x;});
+  var lines=[],cur=null;
+  it.forEach(function(i){
+    if(cur&&Math.abs(i.y-cur.y)<=tol)cur.it.push(i);
+    else{cur={y:i.y,it:[i]};lines.push(cur);}
+  });
+  return lines.map(function(L){
+    L.it.sort(function(a,b){return a.x-b.x;});
+    var cells=[],c=null,h=0;
+    L.it.forEach(function(i){
+      if(i.h>h)h=i.h;
+      var txt=i.s.replace(/\s+/g,' ');
+      if(c&&i.x-c.x1<0.6*Math.max(c.h,i.h)){
+        c.s+=((i.x-c.x1>0.12*c.h||/^\s/.test(i.s))?' ':'')+txt.trim();c.x1=Math.max(c.x1,i.x1);
+      }else{c={s:txt.trim(),x0:i.x,x1:i.x1,h:i.h};cells.push(c);}
+    });
+    cells=pdfTrailAmt(pdfSplitCells(cells));
+    return {y:L.y,h:h,cells:cells,text:cells.map(function(x){return x.s;}).join(' ')};
+  });
+}
+/* Le lecteur de PDF recolle parfois des colonnes très proches (date, date de valeur, libellé) : on les redécoupe. */
+var PDF_LEADDATE=/^(\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2} [A-Za-zÀ-ÿ.]{3,9} \d{4})\s+(?=\S)/;
+function pdfSplitCells(cells){
+  var out=[];
+  cells.forEach(function(c){
+    var s=c.s,pos=0,w=c.x1-c.x0,n=s.length,m,part=[];
+    if(/^(?:[+\-\u2212]?\d[\d ]*,\d{2}\s*(?:€|eur)?\s*){2,}$/i.test(s)){
+      var re2=/[+\-\u2212]?\d[\d ]*?,\d{2}(?:\s*(?:€|eur))?(?=\s|$)/gi,mm;
+      while((mm=re2.exec(s)))out.push({s:mm[0].trim(),x0:c.x0+w*mm.index/n,x1:c.x0+w*(mm.index+mm[0].length)/n,h:c.h});
+      return;
+    }
+    while((m=PDF_LEADDATE.exec(s.slice(pos)))&&pdfDateParts(m[1])){
+      part.push({s:m[1],x0:c.x0+w*pos/n,x1:c.x0+w*(pos+m[1].length)/n,h:c.h});pos+=m[0].length;
+    }
+    if(!part.length){out.push(c);return;}
+    part.forEach(function(x){out.push(x);});
+    out.push({s:s.slice(pos),x0:c.x0+w*pos/n,x1:c.x1,h:c.h});
+  });
+  return out;
+}
+/* Montant collé au libellé (colonnes trop serrées) : on le détache s'il est seul en bout de ligne. */
+function pdfTrailAmt(cells){
+  if(cells.length<2||!pdfDateParts(cells[0].s))return cells;
+  if(cells.some(function(c){return PDF_AMT_C.test(c.s)||PDF_AMT_D.test(c.s);}))return cells;
+  var last=cells[cells.length-1],m=last.s.match(/^(.*\S)\s+([+\-\u2212]?\d[\d ]*,\d{2}\s*(?:€|eur)?)$/i);
+  if(!m)return cells;
+  var w=last.x1-last.x0,n=last.s.length,cut=last.x0+w*(m[1].length+1)/n;
+  var res=cells.slice(0,-1);
+  res.push({s:m[1],x0:last.x0,x1:cut-1,h:last.h});res.push({s:m[2],x0:cut,x1:last.x1,h:last.h});
+  return res;
+}
+/* 2. En-tête du tableau : on retrouve les colonnes Date / Libellé / Débit / Crédit / Montant / Solde. */
+function pdfHeadRole(s){
+  if(s.length>28)return '';
+  var t=impNrm(s);
+  if(/^(date )?(de )?valeur|^value date|^date val/.test(t))return 'val';
+  if(/^date/.test(t))return 'date';
+  if(/(^| )(debit|debits|retraits?|sorties?|argent sortant|money out|paid out|depenses?)( |$)/.test(t))return 'debit';
+  if(/(^| )(credit|credits|versements?|depots?|entrees?|argent entrant|money in|paid in|recettes?)( |$)/.test(t))return 'credit';
+  if(/^(montant|amount|somme)/.test(t))return 'amount';
+  if(/^(solde|balance)/.test(t))return 'bal';
+  if(/(libelle|operation|nature|description|detail|intitule|mouvement)/.test(t))return 'label';
+  return '';
+}
+function pdfHeader(l){
+  var cols=[],roles={};
+  l.cells.forEach(function(c){var r=pdfHeadRole(c.s);if(r){cols.push({role:r,x0:c.x0,x1:c.x1});roles[r]=1;}});
+  if((roles.debit&&roles.credit)||(roles.amount&&(roles.date||roles.label))||(roles.debit&&roles.label&&roles.date))return cols;
+  return null;
+}
+function pdfNearest(cols,c){
+  var best=null,bd=1e9;
+  cols.forEach(function(k){
+    var d=Math.min(Math.abs(c.x0-k.x0),Math.abs(c.x1-k.x1),Math.abs((c.x0+c.x1)/2-(k.x0+k.x1)/2));
+    if(d<bd){bd=d;best=k;}
+  });
+  return best;
+}
+var PDF_AMT_ROLES={debit:1,credit:1,amount:1,bal:1};
+function pdfClassify(c,idx,cols){
+  var s=c.s,dp=pdfDateParts(s),ac=PDF_AMT_C.test(s),ad=PDF_AMT_D.test(s),near,r;
+  if(dp&&(ac||ad)){
+    near=cols?pdfNearest(cols,c):null;
+    if(near)return PDF_AMT_ROLES[near.role]?amtOf(near.role):dateOf(near.role);
+    return idx===0?dateOf('date'):amtOf(null);
+  }
+  if(ac||ad){
+    near=cols?pdfNearest(cols.filter(function(k){return PDF_AMT_ROLES[k.role];}),c):null;
+    return amtOf(near?near.role:null);
+  }
+  if(dp){
+    near=cols?pdfNearest(cols,c):null;
+    if(near)return near.role==='date'?dateOf('date'):(near.role==='val'?dateOf('val'):(idx===0?dateOf('date'):dateOf('val')));
+    return idx===0?dateOf('date'):dateOf('val');
+  }
+  return {k:'text',c:c};
+  function dateOf(role){return {k:role==='val'?'val':'date',c:c,dp:dp};}
+  function amtOf(role){return {k:'amt',c:c,role:role,v:impAmt(s)};}
+}
+/* 3. Période et année du relevé (les dates « 02.10 » n'ont pas d'année). */
+function pdfPeriod(lines){
+  var i,t,m,per={fy:0,fm:0,ty:0,tm:0,any:0},mo;
+  for(i=0;i<lines.length&&i<45;i++){
+    t=impNrm(lines[i].text);
+    if(!per.ty){
+      if((m=t.match(/\bdu (\d{1,2}) (\d{1,2}) (\d{4}) au (\d{1,2}) (\d{1,2}) (\d{4})\b/))){per.fy=+m[3];per.fm=+m[2];per.ty=+m[6];per.tm=+m[5];}
+      else if((m=t.match(/\bdu (\d{1,2}) ([a-z]{3,9}) (\d{4}) au (\d{1,2}) ([a-z]{3,9}) (\d{4})\b/))&&IMP_MONTHS[m[2]]&&IMP_MONTHS[m[5]]){per.fy=+m[3];per.fm=IMP_MONTHS[m[2]];per.ty=+m[6];per.tm=IMP_MONTHS[m[5]];}
+      else if(!/^(ancien |nouveau )?solde/.test(t)&&(m=t.match(/\bau (\d{1,2}) (\d{1,2}) (\d{4})\b/))){per.ty=+m[3];per.tm=+m[2];}
+      else if((m=t.match(/\b(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (20\d\d)\b/))){per.ty=+m[2];per.tm=IMP_MONTHS[m[1]];}
+    }
+    if(!per.any&&(m=lines[i].text.match(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-](20\d\d)\b/)))per.any=+m[1];
+  }
+  if(!per.ty&&per.any){per.ty=per.any;per.tm=12;}
+  return per;
+}
+function pdfYearFor(per,mm){
+  if(!per.ty)return 0;
+  if(per.fy&&per.fy!==per.ty)return mm>=per.fm?per.fy:per.ty;
+  return mm>per.tm?per.ty-1:per.ty;
+}
+function pdfMoney(v){return (v<0?'-':'')+Math.abs(v).toFixed(2).replace('.',',');}
+/* 4. Les opérations : une ligne qui commence par une date ouvre une opération, les lignes suivantes sans date complètent le libellé. */
+function pdfParse(pages){
+  var W={rows:[['Date','Libellé','Montant']],n:0,warn:[],check:{},period:null};
+  var lines=[],cols=null,txs=[],cur=null,stated={debit:null,credit:null,open:null,close:null},prevPage=-1;
+  pages.forEach(function(pg,pi){pdfLines(pg.items||[]).forEach(function(l){l.page=pi;lines.push(l);});});
+  var per=pdfPeriod(lines);W.period=per;
+  lines.forEach(function(l){
+    if(l.page!==prevPage){cur=null;prevPage=l.page;}
+    var hd=pdfHeader(l);
+    if(hd){cols=hd;cur=null;return;}
+    var cl=l.cells.map(function(c,i){return pdfClassify(c,i,cols);});
+    var dates=cl.filter(function(x){return x.k==='date';}),amts=cl.filter(function(x){return x.k==='amt'&&isFinite(x.v);}),texts=cl.filter(function(x){return x.k==='text';});
+    var lead=texts.length?impNrm(texts[0].c.s):'';
+    if(PDF_SPECIAL_D.test(lead)||(!dates.length&&PDF_SPECIAL_N.test(lead))){
+      cur=null;
+      var got={debit:null,credit:null,none:null};
+      amts.forEach(function(a){if(a.role==='bal')return;var k=a.role==='debit'?'debit':(a.role==='credit'?'credit':'none');if(got[k]===null)got[k]=Math.abs(a.v);});
+      if(/^(total|totaux|sous total)/.test(lead)){
+        if(got.debit!==null||got.credit!==null){if(got.debit!==null)stated.debit=got.debit;if(got.credit!==null)stated.credit=got.credit;}
+      }else if(!/^a reporter|^report/.test(lead)){
+        var bal=got.credit!==null?got.credit:(got.debit!==null?-got.debit:(got.none!==null?got.none:null));
+        if(bal!==null){
+          if(/debiteur/.test(impNrm(l.text)))bal=-Math.abs(bal);
+          if(txs.length===0&&stated.open===null)stated.open=bal;else stated.close=bal;
+        }
+      }
+      return;
+    }
+    if(dates.length&&(texts.length||amts.length)){
+      cur={dp:dates[0].dp,label:texts.map(function(x){return x.c.s;}),amts:amts.slice(),y:l.y,h:l.h,lx:texts.length?texts[0].c.x0:null,page:l.page};
+      txs.push(cur);return;
+    }
+    if(dates.length&&!texts.length&&!amts.length){cur={dp:dates[0].dp,label:[],amts:[],y:l.y,h:l.h,lx:null,page:l.page};txs.push(cur);return;}
+    if(cur&&cur.y-l.y<=2.3*Math.max(cur.h,l.h)&&cur.y-l.y>0){
+      if(texts.length&&(cur.lx===null||texts[0].c.x0>=cur.lx-6)){
+        texts.forEach(function(x){cur.label.push(x.c.s);});
+        if(cur.lx===null)cur.lx=texts[0].c.x0;
+        if(!cur.amts.length&&amts.length)amts.forEach(function(a){cur.amts.push(a);});
+        cur.y=l.y;return;
+      }
+      if(!texts.length&&amts.length&&!cur.amts.length){amts.forEach(function(a){cur.amts.push(a);});cur.y=l.y;return;}
+    }
+    cur=null;
+  });
+  /* colonnes inconnues : on les devine d'après l'alignement des montants */
+  if(!cols){
+    var xs=[];txs.forEach(function(t){t.amts.forEach(function(a){xs.push(a.c.x1);});});
+    xs.sort(function(a,b){return a-b;});
+    var cl=[];xs.forEach(function(x){var last=cl[cl.length-1];if(last&&x-last.max<25){last.max=x;last.n++;}else cl.push({min:x,max:x,n:1});});
+    var centers=cl.map(function(c){return (c.min+c.max)/2;}),roles;
+    if(cl.length>=3&&cl[cl.length-1].n>=0.85*txs.length)roles=['debit','credit','bal'];
+    else if(cl.length===2)roles=['debit','credit'];
+    else if(cl.length===1)roles=['amount'];
+    else roles=cl.map(function(c,i){return i===0?'debit':(i===1?'credit':'bal');});
+    txs.forEach(function(t){t.amts.forEach(function(a){
+      var bi=0,bd=1e9;centers.forEach(function(cx,i){var d=Math.abs(a.c.x1-cx);if(d<bd){bd=d;bi=i;}});a.role=roles[Math.min(bi,roles.length-1)];
+    });});
+    if(cl.length>=2)W.warn.push('colonnes');
+  }
+  var unsigned=0,signedNeg=0,sumD=0,sumC=0,single=false;
+  txs.forEach(function(t){
+    var dep=null,cre=null,amt=null;
+    t.amts.forEach(function(a){
+      if(a.role==='debit'&&dep===null)dep=Math.abs(a.v);
+      else if(a.role==='credit'&&cre===null)cre=Math.abs(a.v);
+      else if(a.role==='amount'&&amt===null)amt={v:a.v,s:a.c.s};
+    });
+    var v=null;
+    if(dep!==null&&cre===null)v=-dep;
+    else if(cre!==null&&dep===null)v=cre;
+    else if(dep!==null&&cre!==null)v=cre-dep;
+    else if(amt){
+      single=true;
+      var hasSign=/^[+\-\u2212\u2013]|[+\-\u2212\u2013]$/.test(amt.s.replace(/[€\s]|eur/gi,''));
+      if(hasSign){v=amt.v;if(v<0)signedNeg++;}
+      else{v=-Math.abs(amt.v);unsigned++;}
+    }
+    t.v=v;
+  });
+  if(single&&signedNeg===0&&unsigned>0)W.warn.push('signes');
+  txs.forEach(function(t){
+    if(t.v===null||!t.dp)return;
+    var y=t.dp.y||pdfYearFor(per,t.dp.m);
+    if(!y){y=new Date().getFullYear();if(W.warn.indexOf('annee')<0)W.warn.push('annee');}
+    var lab=t.label.join(' ').replace(/\s+/g,' ').trim();
+    if(!lab)lab='Opération';
+    W.rows.push([pad(t.dp.d)+'/'+pad(t.dp.m)+'/'+y,lab,pdfMoney(t.v)]);
+    W.n++;
+    if(t.v<0)sumD+=-t.v;else sumC+=t.v;
+  });
+  sumD=Math.round(sumD*100)/100;sumC=Math.round(sumC*100)/100;
+  var ck={read:{debit:sumD,credit:sumC},stated:stated,total:null,bal:null};
+  if(stated.debit!==null||stated.credit!==null){
+    ck.total=(stated.debit===null||Math.abs(stated.debit-sumD)<=0.011)&&(stated.credit===null||Math.abs(stated.credit-sumC)<=0.011);
+  }
+  if(stated.open!==null&&stated.close!==null){ck.bal=Math.abs(stated.open+sumC-sumD-stated.close)<=0.011;}
+  W.check=ck;
+  return W;
+}
+
+/* ───────────── Seconde partie : catégories, fichiers (CSV, OFX, QIF, PDF), aperçu et ajout aux dépenses ───────────── */
 var imp=null;
 var IMP_NAMES={logement:/logement|loyer|habitat|maison|domicile/,courses:/course|aliment|supermarche|epicerie|nourriture/,transport:/transport|voiture|auto\b|deplacement|vehicule|carburant/,loisirs:/loisir|sortie|restaurant|resto|divertissement|culture|plaisir|vacance|voyage/,sante:/sante|medic|pharmac|soin/,abos:/abonnement|telecom|telephone|internet|streaming|forfait/,shopping:/shopping|vetement|habillement|mode\b|achats?\b/,epargne:/epargne|economie|livret/,placements:/placement|invest|bourse|crypto/,credits:/credit|pret\b|emprunt|dette/,assurances:/assurance/};
 /* [mots reconnus dans le libellé, catégories possibles (la première qui existe chez vous), « facture » = dépense qui revient] */
@@ -3165,6 +3431,8 @@ var IMP_RULES=[
 ];
 var IMP_INTERNAL=/virement interne|vir interne|compte a compte|entre (vos |mes )?comptes|exchanged|exchange to|\bto pot\b|from pot|\bpocket\b|\bvault\b|top ?up|recharge(ment)? (de )?carte|transfert (entre|interne)/;
 var IMP_CARD=/debit differe|releve (de )?(carte|differe)|total (carte|cb)|facture carte du/;
+var IMP_SALARY=/salaire|\bpaie\b|\bpaye\b|remuneration|traitement|pension|retraite|allocation|\bcaf\b|france travail|pole emploi|indemnit/;
+var IMP_FEE=/cotisation (carte|cb|visa|mastercard|offre|compte|bancaire)|cotis (carte|cb)|frais (bancaires?|de tenue|de compte|de dossier|de rejet|d incident|de commission)|commission d intervention|\bagios\b|interets debiteurs|frais sur (paiement|retrait)/;
 
 function impResolve(list){
   var i,k,c;
@@ -3186,58 +3454,199 @@ function impFlag(raw){var t=impNrm(raw);if(IMP_INTERNAL.test(t))return 'interne'
 function impFmt(iso){return iso.split('-').reverse().join('/');}
 function impShort(iso){var p=iso.split('-');return p[2]+'/'+p[1];}
 function impCat(id){return S.categories.filter(function(c){return c.id===id;})[0]||S.categories.filter(function(c){return c.id==='autre';})[0]||{icon:'📦',name:'Autre'};}
+function impIsSave(id){var c=S.categories.filter(function(x){return x.id===id;})[0];return !!(c&&c.save);}
 
-/* Du fichier lu aux lignes de dépenses prêtes à cocher. */
+/* ── Plusieurs fichiers : on lit chacun, puis on fusionne les opérations ── */
+function impNewState(mode){return {mode:mode||'',files:[],show:300,step:'',items:[],inc:[],dup:0,dupF:0,nBad:0,nRows:0,fxOff:{},an:null,ptMonths:[],mapIdx:-1};}
+function impFileOK(f){return f.status==='ok';}
 function impPrepare(){
-  var o=imp.opts,b=impReadRows(imp.rows,imp.hdr,imp.map,o),pos=0,neg=0,haveH={},manual={},occ={},items=[],inc=[],dup=0;
-  imp.nBad=b.bad;imp.nRows=b.rows.length;imp.ord=b.ord;
-  if(!b.rows.length)return false;
-  b.rows.forEach(function(r){if(r.amt>0)pos++;else if(r.amt<0)neg++;});
-  if(!o.touched)o.invert=(pos+neg>=10&&pos/(pos+neg)>=0.75);
+  var haveH={},manual={},seen={},items=[],inc=[],dup=0,dupF=0,nBad=0,nRows=0,any=false;
   S.expenses.forEach(function(e){
     if(e.h)haveH[e.h]=1;
     else if(!e.pt){var c=Math.round(e.amount*100);(manual[c]=manual[c]||[]).push(impDayNum(e.date));}
   });
-  b.rows.forEach(function(r){
-    var isExp=o.invert?r.amt>0:r.amt<0,v=Math.round(Math.abs(r.amt)*100)/100;
-    if(v<=0)return;
-    var nice=impNice(r.raw)||'Opération bancaire',key=impKey(r.raw);
-    if(!isExp){inc.push({date:r.date,amt:v,label:nice,key:key,bill:false});return;}
-    var ok=r.date+'|'+Math.round(v*100)+'|'+key;
-    occ[ok]=(occ[ok]||0)+1;
-    var h=(ok+'|'+occ[ok]).slice(0,90);
-    if(haveH[h]){dup++;return;}
-    var ct=impCategorize(r.raw,key),fl=impFlag(r.raw);
-    if(!fl){var ms=manual[Math.round(v*100)],dn=impDayNum(r.date);if(ms&&ms.some(function(d){return Math.abs(d-dn)<=1;}))fl='noted';}
-    items.push({date:r.date,amt:v,label:nice,key:key,catId:ct.catId,bill:ct.bill,flag:fl,h:h,on:(fl!=='interne'&&fl!=='noted'),chg:false,fix:false});
+  imp.files.forEach(function(f){
+    if(f.status!=='ok')return;
+    var o=f.opts,b=impReadRows(f.rows,f.hdr,f.map,o),pos=0,neg=0,occ={},occI={},lo='9999-99-99',hi='0000-00-00';
+    f.nBad=b.bad;f.nRows=b.rows.length;f.ord=b.ord;f.from=f.to='';
+    if(!b.rows.length)return;
+    any=true;nBad+=b.bad;nRows+=b.rows.length;
+    b.rows.forEach(function(r){if(r.amt>0)pos++;else if(r.amt<0)neg++;if(r.date<lo)lo=r.date;if(r.date>hi)hi=r.date;});
+    f.from=lo;f.to=hi;
+    if(!o.touched)o.invert=(pos+neg>=10&&pos/(pos+neg)>=0.75);
+    b.rows.forEach(function(r){
+      var isExp=o.invert?r.amt>0:r.amt<0,v=Math.round(Math.abs(r.amt)*100)/100;
+      if(v<=0)return;
+      var nice=impNice(r.raw)||'Opération bancaire',key=impKey(r.raw),ok=r.date+'|'+Math.round(v*100)+'|'+key;
+      if(!isExp){
+        occI[ok]=(occI[ok]||0)+1;var hi2='i|'+ok+'|'+occI[ok];
+        if(seen[hi2]){dupF++;return;}seen[hi2]=1;
+        inc.push({date:r.date,amt:v,label:nice,key:key,bill:false});return;
+      }
+      occ[ok]=(occ[ok]||0)+1;
+      var h=(ok+'|'+occ[ok]).slice(0,90);
+      if(haveH[h]){dup++;return;}
+      if(seen[h]){dupF++;return;}
+      seen[h]=1;
+      var ct=impCategorize(r.raw,key),fl=impFlag(r.raw);
+      if(!fl){var ms=manual[Math.round(v*100)],dn=impDayNum(r.date);if(ms&&ms.some(function(d){return Math.abs(d-dn)<=1;}))fl='noted';}
+      items.push({date:r.date,amt:v,label:nice,key:key,catId:ct.catId,bill:ct.bill,flag:fl,fee:IMP_FEE.test(impNrm(r.raw)),h:h,on:(fl!=='interne'&&fl!=='noted'),chg:false,fix:false});
+    });
   });
+  imp.nBad=nBad;imp.nRows=nRows;
+  if(!any)return false;
   items.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
-  imp.items=items;imp.inc=inc;imp.dup=dup;
+  imp.items=items;imp.inc=inc;imp.dup=dup;imp.dupF=dupF;
   impAnalyse();
   return true;
 }
+/* Ce qui a déjà été importé auparavant : il compte pour repérer ce qui revient (2 relevés d'importés à des moments différents). */
+function impHistory(){
+  var out=[];
+  S.expenses.forEach(function(e){
+    if(!e.h)return;
+    var k=e.k||impKey(e.label);
+    out.push({date:e.date,amt:e.amount,label:e.label,key:k,catId:e.catId,bill:impCategorize(e.label,k).bill});
+  });
+  return out;
+}
 function impSpan(a,b){return Math.max(1,(impDayNum(b)-impDayNum(a)+1)/30.44);}
 function impAnalyse(){
-  var base=imp.items.filter(function(x){return x.flag!=='interne';}),rec=impRecurring(base),fx={},from='9999-99-99',to='0000-00-00';
+  var base=imp.items.filter(function(x){return x.flag!=='interne';}),rec=impRecurring(base.concat(impHistory())),fx={},from='9999-99-99',to='0000-00-00';
   rec.forEach(function(f){fx[f.key]=f;});
   imp.items.forEach(function(x){x.fix=(x.flag!=='interne'&&!!fx[x.key]);});
-  var total=0,fixed=0,byCat={},byKey={},byMonth={};
+  var total=0,fixed=0,byCat={},byKey={},byMonth={},vb={},fees=0,feeN=0,exc=[],small={};
   base.forEach(function(x){
     if(x.date<from)from=x.date;if(x.date>to)to=x.date;
     total+=x.amt;if(x.fix)fixed+=x.amt;
     var c=byCat[x.catId]||(byCat[x.catId]={t:0,f:0});c.t+=x.amt;if(x.fix)c.f+=x.amt;
-    if(!x.fix){var k=byKey[x.key]||(byKey[x.key]={t:0,n:0,label:x.label});k.t+=x.amt;k.n++;}
     var m=x.date.slice(0,7),bm=byMonth[m]||(byMonth[m]={t:0,f:0});bm.t+=x.amt;if(x.fix)bm.f+=x.amt;
+    if(x.fix)return;
+    var k=byKey[x.key]||(byKey[x.key]={t:0,n:0,label:x.label});k.t+=x.amt;k.n++;
+    if(impIsSave(x.catId))return;
+    if(x.amt>=300){exc.push(x);return;}
+    vb[x.catId]=(vb[x.catId]||0)+x.amt;
+    if(x.fee){fees+=x.amt;feeN++;}
+    var sm=small[x.key]||(small[x.key]={t:0,n:0,label:x.label});sm.t+=x.amt;sm.n++;
   });
-  var span=base.length?impSpan(from,to):1,fm=0;
+  var span=base.length?impSpan(from,to):1,fm=0,subs=0;
   rec.forEach(function(f){fm+=f.monthly;});
-  var incAll=[];imp.inc.forEach(function(x){incAll.push(x);});
-  imp.an={from:base.length?from:'',to:base.length?to:'',total:total,fixed:fixed,span:span,perMonth:total/span,fixedMonth:fm,rec:rec,inc:impRecurring(incAll),byCat:byCat,byKey:byKey,byMonth:byMonth,n:base.length};
-  /* mois où des postes ont déjà été validés au Point : ils seront remplacés par le relevé */
+  var absId=impResolve(['abos']);
+  rec.forEach(function(f){if(f.catId===absId&&absId!=='autre')subs+=f.monthly;});
+  var vbm={};Object.keys(vb).forEach(function(k){vbm[k]=Math.round(vb[k]/span/5)*5;});
+  var smallL=Object.keys(small).map(function(k){return small[k];}).filter(function(s){return s.n/span>=4&&s.t/s.n<=20;}).sort(function(a,b){return b.t-a.t;}).slice(0,3);
+  var incRec=impRecurring(imp.inc),incKeys={},one={},incOne=[];
+  incRec.forEach(function(f){incKeys[f.key]=1;});
+  if(span<2.5)imp.inc.forEach(function(x){
+    if(incKeys[x.key]||x.amt<300)return;
+    var o=one[x.key]||(one[x.key]={key:x.key,label:x.label,amt:x.amt,n:0,last:x.date});o.n++;if(x.date>o.last)o.last=x.date;if(x.amt>o.amt)o.amt=x.amt;
+  });
+  var known={};(S.fx||[]).forEach(function(f){if(f.kind==='in')known[f.key]=1;});
+  Object.keys(one).forEach(function(k){if(one[k].n===1){one[k].guess=IMP_SALARY.test(impNrm(one[k].label))||!!known[k];one[k].known=!!known[k];incOne.push(one[k]);}});
+  incOne.sort(function(x,y){return y.amt-x.amt;});incOne=incOne.slice(0,3);
+  incOne.forEach(function(o){if(imp.fxOff['in1|'+o.key]===undefined)imp.fxOff['in1|'+o.key]=o.guess?0:1;});
+  imp.an={from:base.length?from:'',to:base.length?to:'',total:total,fixed:fixed,span:span,perMonth:total/span,fixedMonth:fm,rec:rec,inc:incRec,incOne:incOne,byCat:byCat,byKey:byKey,byMonth:byMonth,n:base.length,
+    vbm:vbm,fees:fees,feeN:feeN,exc:exc,small:smallL,subs:subs};
   var ms={};imp.items.forEach(function(x){ms[x.date.slice(0,7)]=1;});
   imp.ptMonths=Object.keys(ms).filter(function(m){
     return (S.pv&&S.pv[m]&&Object.keys(S.pv[m]).length)||S.expenses.some(function(e){return e.pt&&e.date.slice(0,7)===m;});
   }).sort();
+}
+
+/* ── Lecture des fichiers ── */
+function pdfLoad(){
+  if(!window.__pdfjs){
+    window.__pdfjs=import('./vendor/pdfjs/pdf.min.js').then(function(m){
+      m.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.js',location.href).href;
+      return m;
+    });
+    window.__pdfjs.catch(function(){window.__pdfjs=null;});
+  }
+  return window.__pdfjs;
+}
+function pdfExtract(buf){
+  return pdfLoad().then(function(lib){
+    return lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:false,disableFontFace:true,enableXfa:false,verbosity:0}).promise.then(function(doc){
+      var pages=[],p=Promise.resolve(),n=Math.min(doc.numPages,80);
+      function one(i){
+        p=p.then(function(){return doc.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){
+          pages.push({items:tc.items.filter(function(x){return typeof x.str==='string';}).map(function(x){var t=x.transform;return {s:x.str,x:t[4],y:t[5],w:x.width,h:Math.abs(x.height)||Math.abs(t[3])||8};})});
+        });});});
+      }
+      for(var i=1;i<=n;i++)one(i);
+      return p.then(function(){try{doc.destroy();}catch(e){}return pages;});
+    });
+  });
+}
+function impParsePdf(buf,name){
+  return pdfExtract(buf).then(function(pages){
+    var chars=0;pages.forEach(function(p){p.items.forEach(function(i){chars+=i.s.length;});});
+    if(chars<40)return {name:name,status:'err',msg:"Ce PDF ressemble à une photo ou à un scan : je ne sais lire que le texte d'un vrai relevé. Téléchargez-le depuis l'espace de votre banque plutôt que de le photographier."};
+    var r=pdfParse(pages);
+    if(!r.n)return {name:name,status:'err',msg:"Je n'ai trouvé aucune opération dans ce PDF. Est-ce bien un relevé de compte (avec la liste des opérations) ? Sinon, essayez le fichier CSV de votre banque."};
+    return {name:name,kind:'pdf',rows:r.rows,hdr:0,headers:r.rows[0],map:impPickCols(r.rows[0]),opts:{invert:false,dateOrder:'dmy',touched:true},status:'ok',check:r.check,warn:r.warn,pages:pages.length};
+  }).catch(function(e){
+    var n=e&&e.name,msg;
+    if(n==='PasswordException')msg="Ce PDF est protégé par un mot de passe. Ouvrez-le, puis enregistrez ou imprimez-le en PDF pour en faire une copie sans mot de passe, et importez cette copie.";
+    else if(n==='InvalidPDFException'||n==='FormatError'||n==='MissingPDFException')msg="Ce fichier PDF est abîmé ou incomplet. Téléchargez-le à nouveau depuis votre banque.";
+    else msg="Je n'ai pas réussi à lire ce PDF sur cet appareil. Essayez le fichier CSV de votre banque, ou un autre navigateur (Safari, Chrome).";
+    return {name:name,status:'err',msg:msg};
+  });
+}
+function impParseText(buf,name){
+  var text=csvDecode(buf),rows,hi,map;
+  if(/<OFX|OFXHEADER/i.test(text.slice(0,2000)))rows=ofxRows(text);
+  else if(/^\s*!Type:/i.test(text))rows=qifRows(text);
+  else rows=csvSplit(text);
+  rows=rows.filter(function(r){return r.some(function(c){return String(c).trim()!=='';});});
+  if(rows.length<2)return {name:name,status:'err',msg:"Ce fichier ne contient pas d'opérations que je sais lire."};
+  var f={name:name,kind:'csv',rows:rows,hdr:-1,headers:null,map:null,opts:{invert:false,dateOrder:'',touched:false},status:'map'};
+  hi=impFindHeader(rows);
+  if(hi>=0){f.hdr=hi;f.headers=rows[hi];map=impPickCols(rows[hi]);}
+  else map=impInfer(rows);
+  f.map=map||impBlankMap();
+  if(map&&map.date>=0&&map.label.length&&(map.amount>=0||map.debit>=0||map.credit>=0)&&impReadRows(rows,f.hdr,f.map,f.opts).rows.length)f.status='ok';
+  return f;
+}
+function impParse(buf,name){
+  var u=new Uint8Array(buf);
+  if(u[0]===0x50&&u[1]===0x4B)return Promise.resolve({name:name,status:'err',msg:"C'est un classeur Excel (.xlsx). Ouvrez-le, puis « Enregistrer sous » au format CSV, ou téléchargez le relevé en PDF ou en CSV depuis votre banque."});
+  if(u[0]===0xD0&&u[1]===0xCF)return Promise.resolve({name:name,status:'err',msg:"C'est un ancien classeur Excel (.xls). Enregistrez-le d'abord au format CSV, ou téléchargez le relevé en PDF depuis votre banque."});
+  if(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)return impParsePdf(buf,name);
+  try{return Promise.resolve(impParseText(buf,name));}catch(e){return Promise.resolve({name:name,status:'err',msg:"Je n'ai pas pu lire ce fichier."});}
+}
+function impIngest(file,me){
+  return new Promise(function(res){
+    if(file.size>25*1024*1024){me.files.push({name:file.name,status:'err',msg:'Ce fichier est trop gros (plus de 25 Mo). Choisissez une période plus courte.'});res();return;}
+    var rd=new FileReader();
+    rd.onload=function(){impParse(rd.result,file.name||'relevé').then(function(rec){me.files.push(rec);res();});};
+    rd.onerror=function(){me.files.push({name:file.name,status:'err',msg:"Je n'ai pas pu lire ce fichier. Essayez de le télécharger à nouveau."});res();};
+    rd.readAsArrayBuffer(file);
+  });
+}
+function impLoad(list){
+  if(!imp||!list||!list.length||!$('#sheet-form'))return;
+  var me=imp,chain=Promise.resolve(),n=list.length;
+  me.step='loading';
+  impShow('Lecture en cours…','<div class="empty"><b>Lecture de '+n+' fichier'+(n>1?'s':'')+'…</b>Un PDF peut prendre quelques secondes. Tout se passe sur votre appareil.</div>');
+  list.forEach(function(f){chain=chain.then(function(){return impIngest(f,me);});});
+  chain.then(function(){if(imp===me&&$('#sheet-form'))impAfter();}).catch(function(){if(imp===me)impShow('Importer des relevés',impPickHTML("Une erreur est survenue pendant la lecture. Réessayez."));});
+}
+function impAfter(){
+  var need=-1,i;
+  for(i=0;i<imp.files.length;i++)if(imp.files[i].status==='map'){need=i;break;}
+  if(need>=0){imp.mapIdx=need;impShowMap(true);return;}
+  if(!imp.files.some(impFileOK)){
+    var errs=imp.files.map(function(f){return f.name+' : '+f.msg;}).join('\n');
+    imp.files=[];imp.step='';
+    impShow(imp.mode==='start'?'Vos relevés bancaires':'Importer des relevés',impPickHTML(errs));return;
+  }
+  if(!impPrepare()){
+    imp.files=imp.files.filter(function(f){return f.status!=='ok';}).concat([]);
+    imp.step='';
+    impShow(imp.mode==='start'?'Vos relevés bancaires':'Importer des relevés',impPickHTML("Aucune opération lisible dans ce fichier."));return;
+  }
+  impShowPreview();
 }
 
 /* ── Écrans ── */
@@ -3246,89 +3655,67 @@ function impShow(title,html){
   if(h)h.textContent=title;
   if(b){b.innerHTML=html;b.scrollTop=0;}
 }
+function impInput(){return '<input type="file" id="csv-in" accept=".pdf,application/pdf,.csv,.txt,.tsv,.ofx,.qif,text/csv,text/plain,application/vnd.ms-excel" multiple hidden>';}
 function impPickHTML(msg){
-  return (msg?'<div class="banner" role="alert">'+esc(msg)+'</div>':'')+
-    '<p style="margin-top:6px">Sur le site ou l\'appli de votre banque, téléchargez la liste de vos opérations en <b>CSV</b> (parfois appelé « tableur » ou « Excel »), puis choisissez le fichier ici. Les formats OFX et QIF marchent aussi.</p>'+
-    '<div class="tip sum" style="margin:12px 0">🔒 Le fichier est lu <b>sur votre appareil</b>. Il n\'est envoyé nulle part et personne d\'autre que vous ne le voit.</div>'+
-    '<input type="file" id="csv-in" accept=".csv,.txt,.tsv,.ofx,.qif,text/csv,text/plain,application/vnd.ms-excel" hidden>'+
-    '<button type="button" class="btn primary big" data-act="impPick">📂 Choisir le fichier</button>'+
-    '<p class="hint">Plus le relevé est long, mieux l\'appli repère ce qui revient chaque mois : visez 3 mois ou plus, idéalement 12. Vous pouvez importer plusieurs fichiers l\'un après l\'autre (un par compte ou par carte) : une opération déjà importée n\'est jamais ajoutée deux fois.</p>'+
-    '<div class="btns"><button type="button" class="btn" data-act="closeSheet">Annuler</button></div>';
+  var start=imp&&imp.mode==='start';
+  return (msg?'<div class="banner" role="alert" style="white-space:pre-line">'+esc(msg)+'</div>':'')+
+    '<p style="margin-top:6px">'+(start?'<b>Le plus rapide pour démarrer :</b> ajoutez vos <b>3 derniers relevés de compte</b> (un par mois). ':'Ajoutez vos relevés de compte. ')+'L\'appli repère ce qui revient chaque mois, ce qui varie, puis prépare vos prochains mois.</p>'+
+    '<div class="group pad" style="margin:10px 0"><b>Quel fichier choisir ?</b><div class="sub" style="margin-top:4px">📄 Le <b>relevé PDF</b> de chaque mois (dans « Documents » ou « Relevés » de votre espace en ligne, souvent le plus simple), ou bien le fichier <b>CSV</b> si votre banque en propose un.</div><div class="sub" style="margin-top:4px">Vous pouvez en choisir <b>plusieurs d\'un coup</b>.</div></div>'+
+    '<div class="tip sum" style="margin:12px 0">🔒 Les fichiers sont lus <b>sur votre appareil</b>. Rien n\'est envoyé nulle part et personne d\'autre que vous ne les voit.</div>'+
+    impInput()+
+    '<button type="button" class="btn primary big" data-act="impPick">📂 Choisir mes relevés</button>'+
+    '<p class="hint">Plus il y a de mois, plus la détection est sûre : 3 mois suffisent pour démarrer, 12 c\'est idéal. Un relevé déjà importé n\'est jamais ajouté deux fois.</p>'+
+    '<div class="btns"><button type="button" class="btn" data-act="closeSheet">'+(start?'Plus tard':'Annuler')+'</button></div>';
 }
-function impOpen(){
-  imp=null;
-  openSheet('Importer un relevé',impPickHTML(),function(){
+function impOpen(mode){
+  imp=impNewState(mode);
+  openSheet(mode==='start'?'Vos relevés bancaires':'Importer des relevés',impPickHTML(),function(){
     if(imp&&imp.step==='preview')return impCommit();
     return false;
   });
 }
-function impLoad(file){
-  if(!file)return;
-  if(file.size>25*1024*1024){impShow('Importer un relevé',impPickHTML('Ce fichier est trop gros (plus de 25 Mo). Exportez une période plus courte.'));return;}
-  var rd=new FileReader();
-  rd.onload=function(){impStart(rd.result,file.name);};
-  rd.onerror=function(){impShow('Importer un relevé',impPickHTML("Je n'ai pas pu lire ce fichier. Essayez de le télécharger à nouveau."));};
-  rd.readAsArrayBuffer(file);
-}
-function impStart(buf,name){
-  if(!$('#sheet-form'))return;
-  var u=new Uint8Array(buf),text,rows,hi;
-  if(u[0]===0x50&&u[1]===0x4B){impShow('Importer un relevé',impPickHTML("Ce fichier est un classeur Excel (.xlsx). Ouvrez-le, puis « Enregistrer sous » au format CSV, ou téléchargez directement le CSV depuis votre banque."));return;}
-  if(u[0]===0xD0&&u[1]===0xCF){impShow('Importer un relevé',impPickHTML("Ce fichier est un ancien classeur Excel (.xls). Enregistrez-le d'abord au format CSV, ou téléchargez le CSV depuis votre banque."));return;}
-  if(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46){impShow('Importer un relevé',impPickHTML("Ce fichier est un PDF. L'import lit les fichiers CSV (ou OFX, QIF). Dans l'espace de votre banque, cherchez « Exporter » ou « Télécharger au format CSV »."));return;}
-  text=csvDecode(buf);
-  if(/<OFX|OFXHEADER/i.test(text.slice(0,2000)))rows=ofxRows(text);
-  else if(/^\s*!Type:/i.test(text))rows=qifRows(text);
-  else rows=csvSplit(text);
-  rows=rows.filter(function(r){return r.some(function(c){return String(c).trim()!=='';});});
-  if(rows.length<2){impShow('Importer un relevé',impPickHTML("Ce fichier ne contient pas d'opérations que je sais lire."));return;}
-  imp={name:name||'relevé',rows:rows,hdr:-1,headers:null,map:null,opts:{invert:false,dateOrder:'',touched:false},show:300,step:'',items:[],inc:[],dup:0,nBad:0,nRows:0};
-  hi=impFindHeader(rows);
-  if(hi>=0){imp.hdr=hi;imp.headers=rows[hi];imp.map=impPickCols(rows[hi]);}
-  else imp.map=impInfer(rows);
-  var m=imp.map;
-  if(m&&m.date>=0&&m.label.length&&(m.amount>=0||m.debit>=0||m.credit>=0)&&impPrepare()){impShowPreview();return;}
-  if(!m)imp.map=impBlankMap();
-  impShowMap(true);
-}
-function impColOpts(sel,allowNone,pref){
-  var n=0,i,h='';
-  imp.rows.slice(Math.max(imp.hdr,0),Math.max(imp.hdr,0)+40).forEach(function(r){if(r.length>n)n=r.length;});
-  var ex=imp.rows[imp.hdr+1]||imp.rows[0]||[];
+function impColOpts(f,sel,allowNone){
+  var n=0,i,h='',st=Math.max(f.hdr,0);
+  f.rows.slice(st,st+40).forEach(function(r){if(r.length>n)n=r.length;});
+  var ex=f.rows[f.hdr+1]||f.rows[0]||[];
   if(allowNone)h+='<option value="-1"'+(sel<0?' selected':'')+'>— aucune —</option>';
   for(i=0;i<n;i++){
-    var nm=imp.headers&&imp.headers[i]?String(imp.headers[i]).trim():'Colonne '+(i+1),eg=String(ex[i]==null?'':ex[i]).trim().slice(0,22);
+    var nm=f.headers&&f.headers[i]?String(f.headers[i]).trim():'Colonne '+(i+1),eg=String(ex[i]==null?'':ex[i]).trim().slice(0,22);
     h+='<option value="'+i+'"'+(sel===i?' selected':'')+'>'+esc(nm+(eg?'  ·  '+eg:''))+'</option>';
   }
   return h;
 }
 function impShowMap(first){
-  var m=imp.map,o=imp.opts;
+  var f=imp.files[imp.mapIdx],m=f.map,o=f.opts,csvs=[];
+  imp.files.forEach(function(x,i){if(x.kind!=='pdf'&&x.status!=='err')csvs.push(i);});
   imp.step='map';
-  var sample=imp.rows.slice(Math.max(imp.hdr+1,0),Math.max(imp.hdr+1,0)+4).map(function(r){return '<div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.join('  |  '))+'</div>';}).join('');
+  var sample=f.rows.slice(Math.max(f.hdr+1,0),Math.max(f.hdr+1,0)+4).map(function(r){return '<div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.join('  |  '))+'</div>';}).join('');
   impShow('Quelles colonnes ?',
-    '<p style="margin-top:6px">'+(first?"Je n'ai pas réussi à reconnaître toutes les colonnes de ce fichier.":'Corrigez les colonnes si besoin.')+' Indiquez où se trouvent la date, le libellé (ce qui décrit l\'opération) et le montant.</p>'+
+    '<p style="margin-top:6px">'+(first?"Je n'ai pas réussi à reconnaître toutes les colonnes de « "+esc(f.name)+" ».":'Corrigez les colonnes si besoin.')+' Indiquez où se trouvent la date, le libellé (ce qui décrit l\'opération) et le montant.</p>'+
+    (csvs.length>1?'<label>Fichier<select data-imp="mapfile">'+csvs.map(function(i){return '<option value="'+i+'"'+(i===imp.mapIdx?' selected':'')+'>'+esc(imp.files[i].name)+'</option>';}).join('')+'</select></label>':'')+
     '<div class="group pad" style="margin:10px 0">'+(sample||'')+'</div>'+
-    '<label>Date<select data-imp="m.date">'+impColOpts(m.date,false)+'</select></label>'+
-    '<label>Libellé<select data-imp="m.label">'+impColOpts(m.label.length?m.label[0]:-1,false)+'</select></label>'+
-    '<label>Montant (une seule colonne, négatif quand on dépense)<select data-imp="m.amount">'+impColOpts(m.amount,true)+'</select></label>'+
+    '<label>Date<select data-imp="m.date">'+impColOpts(f,m.date,false)+'</select></label>'+
+    '<label>Libellé<select data-imp="m.label">'+impColOpts(f,m.label.length?m.label[0]:-1,false)+'</select></label>'+
+    '<label>Montant (une seule colonne, négatif quand on dépense)<select data-imp="m.amount">'+impColOpts(f,m.amount,true)+'</select></label>'+
     '<p class="hint" style="margin-top:12px">Ou bien le fichier a deux colonnes séparées :</p>'+
-    '<label>Débit (ce qui sort)<select data-imp="m.debit">'+impColOpts(m.debit,true)+'</select></label>'+
-    '<label>Crédit (ce qui rentre)<select data-imp="m.credit">'+impColOpts(m.credit,true)+'</select></label>'+
+    '<label>Débit (ce qui sort)<select data-imp="m.debit">'+impColOpts(f,m.debit,true)+'</select></label>'+
+    '<label>Crédit (ce qui rentre)<select data-imp="m.credit">'+impColOpts(f,m.credit,true)+'</select></label>'+
     '<label class="check"><input type="checkbox" data-imp="o.invert"'+(o.invert?' checked':'')+'> Dans ce fichier, les dépenses sont écrites en positif (relevé de carte, par exemple)</label>'+
     '<label>Ordre des dates<select data-imp="o.dateOrder"><option value=""'+(o.dateOrder===''?' selected':'')+'>Je laisse l\'appli deviner</option><option value="dmy"'+(o.dateOrder==='dmy'?' selected':'')+'>Jour / mois / année</option><option value="mdy"'+(o.dateOrder==='mdy'?' selected':'')+'>Mois / jour / année</option></select></label>'+
     '<div class="btns"><button type="button" class="btn" data-act="impBack">Autre fichier</button><button type="button" class="btn primary" data-act="impApply">Continuer</button></div>');
 }
 function impApplyMap(){
-  var m=imp.map;
+  var f=imp.files[imp.mapIdx],m=f.map;
   if(m.date<0||!m.label.length||(m.amount<0&&m.debit<0&&m.credit<0)){toast('Choisissez au moins la date, le libellé et le montant');return;}
-  if(!impPrepare()){toast("Aucune opération lisible avec ces colonnes : vérifiez la date et le montant");return;}
-  impShowPreview();
+  if(!impReadRows(f.rows,f.hdr,m,f.opts).rows.length){toast("Aucune opération lisible avec ces colonnes : vérifiez la date et le montant");return;}
+  f.status='ok';
+  impAfter();
 }
 function impBarHTML(){
   var s=imp.items.filter(function(x){return x.on;}),t=0;
   s.forEach(function(x){t+=x.amt;});
-  return '<button class="btn primary big" type="submit"'+(s.length?'':' disabled')+'>'+(s.length?'Ajouter '+s.length+' dépense'+(s.length>1?'s':'')+' · '+e2(Math.round(t*100)/100):'Aucune dépense cochée')+'</button>';
+  return '<button class="btn primary big" type="submit"'+(s.length?'':' disabled')+'>'+(s.length?'Ajouter '+s.length+' dépense'+(s.length>1?'s':'')+' · '+e2(Math.round(t*100)/100):'Aucune dépense cochée')+'</button>'+
+    (s.length&&imp.fxCount?'<div class="sub" style="text-align:center;margin-top:6px">'+(S.ann?'Vos charges fixes seront mises à jour et vos 12 mois recalculés (les réglages mois par mois sont remplacés).':'Ensuite : votre année prévue, mois par mois.')+'</div>':'');
 }
 function impLinesHTML(){
   var h='',n=Math.min(imp.show,imp.items.length),i;
@@ -3345,38 +3732,99 @@ function impLinesHTML(){
   if(imp.items.length>n)h+='<div class="pad" style="text-align:center"><button type="button" class="btn small" data-act="impMore">Voir les '+(imp.items.length-n)+' autres lignes</button></div>';
   return h;
 }
+/* Ce qui revient : on classe en abonnements / factures et charges / épargne programmée ; chaque ligne peut être décochée. */
+function impFxKind(f){
+  if(impIsSave(f.catId))return 'save';
+  var abos=impResolve(['abos']);
+  if(abos!=='autre'&&f.catId===abos)return 'subs';
+  return 'bills';
+}
+function impFxRow(f,kind){
+  var c=impCat(f.catId),off=imp.fxOff[kind+'|'+f.key];
+  return '<div class="imp-l'+(off?' off':'')+'"><input type="checkbox" data-imp="fx" data-k="'+esc(kind+'|'+f.key)+'"'+(off?'':' checked')+' aria-label="Compter comme charge fixe : '+esc(f.label)+'">'+
+    '<div class="grow"><b>'+esc((kind==='in'?'💵 ':c.icon+' ')+f.label)+'</b><span class="sub">'+esc(f.freq)+' · vu '+f.n+' fois'+(f.approx?' · montant qui varie':'')+'</span>'+(f.sure?'':'<span class="chip warn" style="margin:4px 0 0">à confirmer</span>')+'</div>'+
+    '<span class="amt num">'+(f.approx?'≈ ':'')+e2(f.typical)+'</span></div>';
+}
+function impOneRow(o){
+  var off=imp.fxOff['in1|'+o.key];
+  return '<div class="imp-l'+(off?' off':'')+'"><input type="checkbox" data-imp="fx" data-k="'+esc('in1|'+o.key)+'"'+(off?'':' checked')+' aria-label="Compter comme revenu mensuel : '+esc(o.label)+'">'+
+    '<div class="grow"><b>'+esc('💵 '+o.label)+'</b><span class="sub">'+(o.known?'déjà dans vos revenus réguliers · vu le ':'vu une seule fois, le ')+esc(impFmt(o.last))+'</span>'+(o.known?'':'<span class="chip warn" style="margin:4px 0 0">à confirmer</span>')+'</div><span class="amt num">'+e2(o.amt)+'</span></div>';
+}
+function impFxTotals(){
+  var o=0,i=0;
+  imp.an.rec.forEach(function(f){if(!imp.fxOff[impFxKind(f)+'|'+f.key])o+=f.monthly;});
+  imp.an.inc.forEach(function(f){if(!imp.fxOff['in|'+f.key])i+=f.monthly;});
+  (imp.an.incOne||[]).forEach(function(o){if(!imp.fxOff['in1|'+o.key])i+=o.amt;});
+  return {out:o,inn:i};
+}
+function impFxHTML(){
+  var a=imp.an,h='',blocks={subs:[],bills:[],save:[]};
+  a.rec.forEach(function(f){blocks[impFxKind(f)].push(f);});
+  function blk(title,k,hint){
+    if(!blocks[k].length)return '';
+    return '<div class="sec"><h2>'+title+'</h2></div>'+(hint?'<p class="hint" style="margin:0 0 8px">'+hint+'</p>':'')+'<div class="group">'+blocks[k].map(function(f){return impFxRow(f,k);}).join('')+'</div>';
+  }
+  h+=blk('Vos factures et charges fixes','bills','Loyer, assurances, énergie, crédits… Décochez ce qui n\'est pas une vraie charge fixe.');
+  h+=blk('Vos abonnements','subs','Streaming, téléphone, applis, sport… Pensez à vérifier ceux que vous n\'utilisez plus.');
+  h+=blk('Votre épargne programmée','save','');
+  if(!a.rec.length)h+='<div class="sec"><h2>Ce qui revient chaque mois</h2></div><div class="group"><div class="empty">Rien de régulier repéré. Il faut au moins 2 à 3 mois de relevé.</div></div>';
+  var t=impFxTotals();
+  if(a.rec.length)h+='<div class="group" style="margin-top:8px"><div class="total"><span>Total fixe par mois</span><b class="num">'+e2(t.out)+'</b></div></div><p class="hint">Repéré d\'après les montants et les dates : même commerçant, même rythme. Avec moins de 3 mois de relevé, certaines lignes restent « à confirmer ».</p>';
+  if(a.inc.length||a.incOne.length){
+    h+='<div class="sec"><h2>Ce que vous gagnez régulièrement</h2></div><div class="group">'+a.inc.map(function(f){return impFxRow(f,'in');}).join('')+a.incOne.map(impOneRow).join('')+'<div class="total"><span>Revenus par mois</span><b class="num">'+e2(t.inn)+'</b></div></div>'+(a.incOne.length?'<p class="hint">Avec un seul mois de relevé, je ne peux pas savoir si une rentrée d\'argent revient chaque mois : cochez ce qui est bien un revenu mensuel.</p>':'');
+  }else h+='<div class="sec"><h2>Ce que vous gagnez régulièrement</h2></div><div class="group"><div class="empty">Aucun revenu régulier repéré. Vous pourrez l\'indiquer dans le budget.</div></div>';
+  return h;
+}
+function impFilesHTML(){
+  var h='<div class="group">';
+  imp.files.forEach(function(f,i){
+    if(f.status==='err'){h+='<div class="row"><span class="ico">⚠️</span><span class="grow"><b>'+esc(f.name)+'</b><span class="sub" style="white-space:normal">'+esc(f.msg)+'</span></span><button type="button" class="btn small" data-act="impDrop" data-i="'+i+'" aria-label="Retirer">✕</button></div>';return;}
+    if(f.status!=='ok')return;
+    var chip='',sub='',ck=f.check;
+    if(f.kind==='pdf'&&ck){
+      if(ck.total===true||ck.bal===true)chip=' <span class="chip ok">totaux vérifiés ✓</span>';
+      else if(ck.total===false)chip=' <span class="chip warn">total différent du relevé</span>';
+      if(ck.total===false)sub='<span class="sub" style="white-space:normal">Lu : '+e2(ck.read.debit)+' sorti'+(ck.stated.credit!==null?' et '+e2(ck.read.credit)+' entré':'')+'. Relevé : '+(ck.stated.debit!==null?e2(ck.stated.debit)+' sorti':'')+(ck.stated.credit!==null?' et '+e2(ck.stated.credit)+' entré':'')+'. Vérifiez les lignes ci-dessous.</span>';
+      if(f.warn&&f.warn.indexOf('signes')>=0)sub+='<span class="sub" style="white-space:normal">Je n\'ai pas pu savoir quelles lignes sont des dépenses : vérifiez-les.</span>';
+      if(f.warn&&f.warn.indexOf('annee')>=0)sub+='<span class="sub" style="white-space:normal">L\'année du relevé n\'est pas écrite : j\'ai supposé l\'année en cours.</span>';
+    }
+    h+='<div class="row"><span class="ico">'+(f.kind==='pdf'?'📄':'🧾')+'</span><span class="grow"><b>'+esc(f.name)+'</b><span class="sub">'+(f.nRows||0)+' opération'+((f.nRows||0)>1?'s':'')+(f.from?' · du '+esc(impFmt(f.from))+' au '+esc(impFmt(f.to)):'')+chip+'</span>'+sub+'</span><button type="button" class="btn small" data-act="impDrop" data-i="'+i+'" aria-label="Retirer ce fichier">✕</button></div>';
+  });
+  return h+'</div>';
+}
 function impShowPreview(){
   imp.step='preview';
   var a=imp.an,h='',pl=planFor(curMonth()).planned||{},hasPlan=Object.keys(pl).some(function(k){return pl[k]>0;});
   var fl=imp.items.reduce(function(o,x){if(x.flag)o[x.flag]=(o[x.flag]||0)+1;return o;},{});
+  var title=imp.mode==='start'?'Votre analyse':'Votre relevé';
+  var nfx=0;a.rec.forEach(function(f){nfx++;});a.inc.forEach(function(f){nfx++;});a.incOne.forEach(function(f){nfx++;});imp.fxCount=nfx;
   if(!imp.items.length){
-    impShow('Importer un relevé','<div class="empty"><b>Rien de nouveau à ajouter</b>'+(imp.dup?imp.dup+' opération'+(imp.dup>1?'s sont':' est')+' déjà dans l\'appli.':'Aucune dépense trouvée dans ce fichier.')+'</div><div class="btns"><button type="button" class="btn" data-act="impBack">Autre fichier</button><button type="button" class="btn primary" data-act="closeSheet">Fermer</button></div>');
+    impShow(title,impFilesHTML()+'<div class="empty" style="margin-top:12px"><b>Rien de nouveau à ajouter</b>'+(imp.dup+imp.dupF?(imp.dup+imp.dupF)+' opération'+((imp.dup+imp.dupF)>1?'s sont':' est')+' déjà dans l\'appli.':'Aucune dépense trouvée dans ces fichiers.')+'</div>'+impInput()+'<div class="btns"><button type="button" class="btn" data-act="impPick">＋ Ajouter un autre relevé</button><button type="button" class="btn primary" data-act="closeSheet">Fermer</button></div>');
     return;
   }
-  h+='<p class="hint" style="margin:6px 0 10px">'+esc(imp.name)+' · du '+esc(impFmt(a.from))+' au '+esc(impFmt(a.to))+' · '+imp.nRows+' opérations lues</p>';
-  h+='<div class="trio"><div><div class="k-l">Dépensé</div><div class="k-v num">'+e0(a.total)+'</div></div><div><div class="k-l">Par mois</div><div class="k-v num">'+e0(a.perMonth)+'</div></div><div><div class="k-l">Fixes par mois</div><div class="k-v num">'+e0(a.fixedMonth)+'</div></div></div>';
+  h+=impFilesHTML();
+  h+='<div class="btns" style="margin:8px 0 0"><button type="button" class="btn small" data-act="impPick">＋ Ajouter un autre relevé</button></div>';
+  h+='<p class="hint" style="margin:10px 0">Du '+esc(impFmt(a.from))+' au '+esc(impFmt(a.to))+' · '+imp.nRows+' opérations lues</p>';
+  var ft=impFxTotals();
+  h+='<div class="trio"><div><div class="k-l">Dépensé</div><div class="k-v num">'+e0(a.total)+'</div></div><div><div class="k-l">Par mois</div><div class="k-v num">'+e0(a.perMonth)+'</div></div><div><div class="k-l">Fixes par mois</div><div class="k-v num" id="imp-fxm">'+e0(ft.out)+'</div></div></div>';
   var notes='';
   if(imp.dup)notes+='<div class="tip sum" style="margin-top:10px">♻️ '+imp.dup+' opération'+(imp.dup>1?'s':'')+' déjà importée'+(imp.dup>1?'s':'')+' : ignorée'+(imp.dup>1?'s':'')+'.</div>';
+  if(imp.dupF)notes+='<div class="tip sum" style="margin-top:10px">♻️ '+imp.dupF+' opération'+(imp.dupF>1?'s':'')+' présente'+(imp.dupF>1?'s':'')+' dans deux fichiers (périodes qui se chevauchent) : comptée'+(imp.dupF>1?'s':'')+' une seule fois.</div>';
   if(fl.interne)notes+='<div class="tip sum" style="margin-top:10px">🔁 '+fl.interne+' ligne'+(fl.interne>1?'s ressemblent':' ressemble')+' à un virement entre vos propres comptes : décochée'+(fl.interne>1?'s':'')+' pour ne pas compter deux fois.</div>';
   if(fl.noted)notes+='<div class="tip sum" style="margin-top:10px">✍️ '+fl.noted+' ligne'+(fl.noted>1?'s ont':' a')+' le même montant qu\'une dépense que vous aviez déjà notée : décochée'+(fl.noted>1?'s':'')+' par prudence. Cochez-les si ce sont d\'autres achats.</div>';
   if(fl.carte)notes+='<div class="tip sum" style="margin-top:10px">💳 '+fl.carte+' ligne'+(fl.carte>1?'s ressemblent':' ressemble')+' au prélèvement mensuel d\'une carte à débit différé. Si vous importez aussi le détail de cette carte, décochez-'+(fl.carte>1?'les':'la')+' pour ne pas compter deux fois.</div>';
   if(imp.ptMonths.length)notes+='<div class="banner" style="margin-top:10px">🗓️ Au Point du mois de '+esc(imp.ptMonths.map(function(m){return monthLabel(m).toLowerCase();}).join(', '))+', vos validations seront remplacées par le relevé, pour ne rien compter deux fois. Vous pourrez refaire le Point ensuite.</div>';
   if(imp.nBad>0)notes+='<p class="hint">'+imp.nBad+' ligne'+(imp.nBad>1?'s':'')+' sans date ou sans montant '+(imp.nBad>1?'ont':'a')+' été ignorée'+(imp.nBad>1?'s':'')+' (titres, totaux…).</p>';
+  if(a.span<2.5)notes+='<div class="tip sum" style="margin-top:10px">📅 Vous n\'avez ajouté que '+(a.span<1.5?'un mois':'quelques semaines')+' de relevé : les charges fixes et les moyennes sont moins sûres. Ajoutez d\'autres mois pour une analyse plus fiable.</div>';
   h+=notes;
-  /* Dépenses fixes */
-  h+='<div class="sec"><h2>Ce qui revient chaque mois</h2></div>';
-  if(a.rec.length){
-    h+='<div class="group">'+a.rec.map(function(f){
-      var c=impCat(f.catId);
-      return '<div class="row"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(f.label)+'</b><span class="sub">'+esc(f.freq)+' · vu '+f.n+' fois'+(f.approx?' · montant qui varie':'')+'</span>'+(f.sure?'':'<span class="chip warn">à confirmer</span>')+'</span><span class="amt num">'+(f.approx?'≈ ':'')+e2(f.typical)+'</span></div>';
-    }).join('')+'<div class="total"><span>Total par mois</span><b class="num">'+e2(a.fixedMonth)+'</b></div></div>';
-    h+='<p class="hint">Repéré d\'après les montants et les dates : même commerçant, même rythme. Avec moins de 3 mois de relevé, certaines lignes restent « à confirmer ».</p>';
-  }else h+='<div class="group"><div class="empty">Rien de régulier repéré. Il faut au moins 2 à 3 mois de relevé.</div></div>';
-  if(a.inc.length){
-    h+='<div class="sec"><h2>Ce qui rentre régulièrement</h2></div><div class="group">'+a.inc.map(function(f){
-      return '<div class="row"><span class="ico">💵</span><span class="grow"><b>'+esc(f.label)+'</b><span class="sub">'+esc(f.freq)+' · vu '+f.n+' fois'+(f.sure?'':' · à confirmer')+'</span></span><span class="amt num">'+(f.approx?'≈ ':'')+e2(f.typical)+'</span></div>';
-    }).join('')+'</div><p class="hint">Pour information : les entrées d\'argent ne sont pas importées.</p>';
-  }
+  h+='<div id="imp-fx">'+impFxHTML()+'</div>';
+  /* À surveiller */
+  var watch='';
+  if(a.subs>0)watch+='<div class="row"><span class="ico">📱</span><span class="grow"><b>Abonnements</b><span class="sub">'+e0(a.subs)+' par mois, soit environ '+e0(a.subs*12)+' par an</span></span></div>';
+  if(a.feeN>0)watch+='<div class="row"><span class="ico">🏦</span><span class="grow"><b>Frais bancaires</b><span class="sub">'+a.feeN+' ligne'+(a.feeN>1?'s':'')+' · environ '+e0(a.fees/a.span*12)+' par an. Une banque en ligne en demande souvent moins.</span></span></div>';
+  a.small.forEach(function(s){watch+='<div class="row"><span class="ico">☕</span><span class="grow"><b>'+esc(s.label)+'</b><span class="sub">'+s.n+' achats d\'environ '+e0(s.t/s.n)+' · '+e0(s.t/a.span)+' par mois : les petites dépenses s\'additionnent</span></span></div>';});
+  if(a.exc.length)watch+='<div class="row"><span class="ico">🛍️</span><span class="grow"><b>Gros achats ponctuels</b><span class="sub">'+a.exc.slice(0,3).map(function(x){return esc(x.label)+' '+e0(x.amt);}).join(' · ')+'. Je ne les compte pas dans votre moyenne de dépenses variables.</span></span></div>';
+  if(watch)h+='<div class="sec"><h2>À surveiller</h2></div><div class="group">'+watch+'</div>';
   /* Où part l'argent */
   var cats=Object.keys(a.byCat).sort(function(x,y){return a.byCat[y].t-a.byCat[x].t;}),mx=cats.length?a.byCat[cats[0]].t:1;
   h+='<div class="sec"><h2>Où part votre argent</h2></div><div class="group pad">'+cats.slice(0,8).map(function(id){
@@ -3398,16 +3846,24 @@ function impShowPreview(){
   h+='<p class="hint" style="margin:0 0 8px">Décochez ce que vous ne voulez pas. Si une catégorie est fausse, changez-la : l\'appli s\'en souviendra pour ce commerçant.</p>';
   h+='<div class="btns" style="margin:0 0 10px"><button type="button" class="btn small" data-act="impAll" data-v="1">Tout cocher</button><button type="button" class="btn small" data-act="impAll" data-v="0">Tout décocher</button></div>';
   h+='<div class="group" id="imp-lines">'+impLinesHTML()+'</div>';
-  h+='<div class="btns"><button type="button" class="btn small" data-act="impMap">Les colonnes sont mal lues ? Corriger</button><button type="button" class="btn small" data-act="impBack">Autre fichier</button></div>';
+  h+=impInput()+'<div class="btns"><button type="button" class="btn small" data-act="impMap">Les colonnes sont mal lues ? Corriger</button><button type="button" class="btn small" data-act="impBack">Recommencer</button></div>';
   h+='<div class="imp-bar" id="imp-bar">'+impBarHTML()+'</div>';
-  impShow('Votre relevé',h);
+  impShow(title,h);
 }
 function impRefreshBar(){var b=$('#imp-bar');if(b)b.innerHTML=impBarHTML();}
 function impChange(el){
-  var k=el.dataset.imp,i=+el.dataset.i,m=imp&&imp.map,o=imp&&imp.opts;
+  var k=el.dataset.imp,i=+el.dataset.i;
   if(!imp)return;
+  var f=imp.files[imp.mapIdx],m=f&&f.map,o=f&&f.opts;
   if(k==='on'){var it=imp.items[i];if(!it)return;it.on=el.checked;var row=$('#il'+i);if(row)row.classList.toggle('off',!it.on);impRefreshBar();}
   else if(k==='cat'){var it2=imp.items[i];if(it2){it2.catId=el.value;it2.chg=true;}}
+  else if(k==='fx'){
+    var key=el.dataset.k;imp.fxOff[key]=el.checked?0:1;
+    var box=$('#imp-fx');if(box){var sc=$('.sheet-b');var st=sc?sc.scrollTop:0;box.innerHTML=impFxHTML();if(sc)sc.scrollTop=st;}
+    var t=impFxTotals(),fm=$('#imp-fxm');if(fm)fm.textContent=e0(t.out);
+  }
+  else if(k==='mapfile'){imp.mapIdx=+el.value;impShowMap(false);}
+  else if(!f)return;
   else if(k==='m.date')m.date=+el.value;
   else if(k==='m.label')m.label=[+el.value];
   else if(k==='m.amount')m.amount=+el.value;
@@ -3415,6 +3871,12 @@ function impChange(el){
   else if(k==='m.credit')m.credit=+el.value;
   else if(k==='o.invert'){o.invert=el.checked;o.touched=true;}
   else if(k==='o.dateOrder')o.dateOrder=el.value;
+}
+function impDrop(i){
+  if(!imp)return;
+  imp.files.splice(i,1);
+  if(!imp.files.some(impFileOK)){imp.step='';impShow(imp.mode==='start'?'Vos relevés bancaires':'Importer des relevés',impPickHTML(imp.files.length?imp.files.map(function(f){return f.name+' : '+f.msg;}).join('\n'):''));imp.files=[];return;}
+  if(impPrepare())impShowPreview();else impAfter();
 }
 function impCommit(){
   var pick=imp.items.filter(function(x){return x.on;}),months={},latest='';
@@ -3425,16 +3887,183 @@ function impCommit(){
   Object.keys(months).forEach(function(m){if(S.pv&&S.pv[m])delete S.pv[m];});
   if(!S.mr)S.mr={};
   pick.forEach(function(x){
-    S.expenses.push({id:uid(),date:x.date,label:x.label,catId:x.catId,amount:x.amt,h:x.h});
+    S.expenses.push({id:uid(),date:x.date,label:x.label,catId:x.catId,amount:x.amt,h:x.h,k:x.key});
     if(x.chg&&x.key&&(S.mr[x.key]||Object.keys(S.mr).length<500))S.mr[x.key]=x.catId;
   });
+  var first=!S.ann,n=pick.length,saved=annSaveFx();
   ui.month=latest.slice(0,7);ui.filter='';ui.search='';
+  if(saved>0){if(first)annSetVariables();annApply();}
   save();
-  var n=pick.length;
   imp=null;
-  if(location.hash==='#/depenses')render();else location.hash='#/depenses';
+  var go=(saved>0)?'#/annee':'#/depenses';
+  if(location.hash===go)render();else location.hash=go;
   toast(n+' dépense'+(n>1?'s':'')+' ajoutée'+(n>1?'s':'')+' ✅');
   return true;
+}
+
+/* ───────────── Mon année : charges fixes mémorisées, 12 mois prévus, dépenses variables ajustables ───────────── */
+var FX_FREQ=[[1,'chaque mois'],[2,'tous les 2 mois'],[3,'chaque trimestre'],[6,'chaque semestre'],[12,'chaque année']];
+function fxFreqTxt(n){var r=FX_FREQ.filter(function(x){return x[0]===n;})[0];return r?r[1]:'chaque mois';}
+function mIdx(ym){return (+ym.slice(0,4))*12+(+ym.slice(5,7));}
+function fxDue(f,m){
+  if(f.on===false)return false;
+  var fr=f.freq||1;
+  if(!f.next)return fr===1;
+  var d=mIdx(m)-mIdx(f.next.slice(0,7));
+  return (((d%fr)+fr)%fr)===0;
+}
+function fxCat(m,cat){
+  var t=0;
+  (S.fx||[]).forEach(function(f){if(f.kind!=='in'&&fxDue(f,m)&&(f.catId||'autre')===cat)t+=f.amount;});
+  return t;
+}
+function fxFixedTotal(m){var t=0;(S.fx||[]).forEach(function(f){if(f.kind!=='in'&&fxDue(f,m)&&(f.catId||'autre')!=='credits')t+=f.amount;});return t;}
+function annLastMonth(){var m='';S.expenses.forEach(function(e){var k=e.date.slice(0,7);if(k>m)m=k;});return m;}
+function annStart(){
+  if(S.ann&&S.ann.start)return S.ann.start>=curMonth()?S.ann.start:curMonth();
+  var l=annLastMonth(),s=l?shiftMonth(l,1):curMonth();
+  return s<curMonth()?curMonth():s;
+}
+function annMonths(){var s=annStart(),a=[],i;for(i=0;i<12;i++)a.push(shiftMonth(s,i));return a;}
+/* Après l'analyse d'un relevé : on mémorise ce qui revient (charges fixes et revenus réguliers). */
+function annSaveFx(){
+  if(!imp||!imp.an)return 0;
+  var cnt=0;
+  if(!S.fx)S.fx=[];
+  function put(f,kind,offKey){
+    if(imp.fxOff[offKey+'|'+f.key])return;
+    var it={id:uid(),kind:kind,key:String(f.key).slice(0,60),label:String(f.label).slice(0,60),catId:kind==='out'?(f.catId||'autre'):'',amount:Math.round(f.typical*100)/100,freq:f.months,next:f.next,approx:!!f.approx,on:true},idx=-1;
+    S.fx.forEach(function(x,i){if(x.key===it.key&&x.kind===kind)idx=i;});
+    if(idx>=0){it.id=S.fx[idx].id;S.fx[idx]=it;}else S.fx.push(it);
+    cnt++;
+  }
+  imp.an.rec.forEach(function(f){put(f,'out',impFxKind(f));});
+  imp.an.inc.forEach(function(f){put(f,'in','in');});
+  (imp.an.incOne||[]).forEach(function(o){put({key:o.key,label:o.label,typical:o.amt,months:1,next:impAddMonthsISO(o.last,1),approx:false},'in','in1');});
+  if(S.fx.length>300)S.fx=S.fx.slice(-300);
+  return cnt;
+}
+/* Dépenses variables habituelles : la moyenne mensuelle de ce qui n'est pas fixe, par catégorie. */
+function annSetVariables(){
+  if(!imp||!imp.an)return;
+  S.vb={};
+  S.categories.forEach(function(c){if(c.id!=='credits')S.vb[c.id]=imp.an.vbm[c.id]||0;});
+}
+/* Écrit le budget des 12 prochains mois : charges fixes au bon mois + dépenses variables habituelles. */
+function annApply(){
+  var s=annStart(),ms=[],i;
+  for(i=0;i<12;i++)ms.push(shiftMonth(s,i));
+  S.ann={start:s};
+  if(!S.vb)S.vb={};
+  S.categories.forEach(function(c){
+    if(c.id==='credits'||S.vb[c.id]!==undefined)return;
+    S.vb[c.id]=Math.max(0,Math.round(((planFor(s).planned&&planFor(s).planned[c.id])||0)-fxCat(s,c.id)));
+  });
+  ms.forEach(function(m){
+    var prior=planFor(m),p={income:[],planned:{}};
+    (S.fx||[]).forEach(function(f){if(f.kind==='in'&&fxDue(f,m))p.income.push({id:uid(),label:f.label,amount:f.amount});});
+    if(!p.income.length)p.income=(prior.income||[]).map(function(x){var r={id:uid(),label:x.label,amount:x.amount};if(x.variable)r.variable=true;return r;});
+    S.categories.forEach(function(c){
+      if(c.id==='credits')return;
+      p.planned[c.id]=Math.round((fxCat(m,c.id)+(S.vb[c.id]||0))*100)/100;
+    });
+    S.plans[m]=p;
+  });
+}
+function annSetVar(cat,v){
+  if(!S.vb)S.vb={};
+  S.vb[cat]=v;
+  annMonths().forEach(function(m){editPlan(m,function(p){p.planned[cat]=Math.round((fxCat(m,cat)+v)*100)/100;});});
+}
+function annRow(m){
+  var t=calc(m),cr=S.categories.some(function(c){return c.id==='credits';})?creditsAt(m):0,fx=fxFixedTotal(m)+cr,pl=t.planned;
+  return {m:m,income:t.incomePlan,fixed:fx,variable:Math.max(0,pl-fx),left:t.incomePlan-pl,planned:pl};
+}
+function viewAnnee(){
+  var h='';
+  if(!(S.fx||[]).length){
+    return '<div class="sec"><h2>📅 Mon année</h2></div><div class="group pad"><b>Votre année prévue, mois par mois</b><p class="muted" style="margin:6px 0 10px">Ajoutez vos 3 derniers relevés de compte : l\'appli repère vos revenus, vos charges fixes et vos abonnements, puis prépare vos 12 prochains mois. Il ne vous reste qu\'à ajuster les dépenses variables.</p><button class="btn primary big" data-act="importStart">📥 Ajouter mes relevés</button></div>';
+  }
+  var ms=annMonths(),rows=ms.map(annRow),avg=function(k){var t=0;rows.forEach(function(r){t+=r[k];});return t/rows.length;};
+  h+='<h1>Mon année</h1><p class="muted role">Vos 12 prochains mois, de <b>'+esc(monthLabel(ms[0]).toLowerCase())+'</b> à <b>'+esc(monthLabel(ms[11]).toLowerCase())+'</b>. Les charges fixes sont déjà placées au bon mois : vous réglez surtout les dépenses variables.</p>';
+  h+='<div class="trio"><div><div class="k-l">Revenus</div><div class="k-v num">'+e0(avg('income'))+'</div></div><div><div class="k-l">Fixes</div><div class="k-v num">'+e0(avg('fixed'))+'</div></div><div><div class="k-l">Reste</div><div class="k-v num'+(avg('left')<0?' neg':'')+'">'+e0(avg('left'))+'</div></div></div><p class="hint" style="margin:6px 0 0">Moyenne par mois. « Reste » = ce qu\'il reste à épargner ou à dépenser une fois tout prévu.</p>';
+  /* variables */
+  var cats=S.categories.filter(function(c){return !c.save&&c.id!=='credits';});
+  h+='<div class="sec"><h2>Mes dépenses variables</h2></div><p class="hint" style="margin:0 0 8px">Combien voulez-vous dépenser par mois ? Changez un montant : il vaut pour tous les mois (vous pouvez ensuite ajuster un mois précis plus bas).</p><div class="group">';
+  cats.forEach(function(c){
+    var v=0,fxm=0;ms.forEach(function(m){v+=Math.max(0,(planFor(m).planned[c.id]||0)-fxCat(m,c.id));fxm+=fxCat(m,c.id);});
+    v=v/12;fxm=fxm/12;
+    h+='<div class="row"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(c.name)+'</b>'+(fxm>0?'<span class="sub">en plus de '+e0(fxm)+' de charges fixes</span>':'')+'</span><input class="ann-in" inputmode="decimal" data-ann="vb" data-id="'+esc(c.id)+'" value="'+esc(num(Math.round(v)))+'" aria-label="'+esc(c.name)+' : montant variable par mois"><span class="muted" style="margin-left:4px">€</span></div>';
+  });
+  h+='</div>';
+  /* mois par mois */
+  h+='<div class="sec"><h2>Mois par mois</h2></div><div class="group">'+rows.map(function(r){
+    return '<button class="row" data-act="annMonth" data-m="'+r.m+'"><span class="grow"><b>'+esc(monthLabel(r.m))+'</b><span class="sub">Revenus '+e0(r.income)+' · fixes '+e0(r.fixed)+' · variables '+e0(r.variable)+'</span></span><span class="chip '+(r.left<0?'bad':'ok')+'">'+(r.left<0?'−':'+')+e0(Math.abs(r.left))+'</span><span aria-hidden="true" class="muted" style="margin-left:6px">›</span></button>';
+  }).join('')+'</div>';
+  /* charges fixes et revenus */
+  var outs=S.fx.filter(function(f){return f.kind!=='in';}).sort(function(a,b){return b.amount/b.freq-a.amount/a.freq;}),ins=S.fx.filter(function(f){return f.kind==='in';});
+  h+='<div class="sec"><h2>Mes charges fixes</h2><button class="btn small" data-act="fxAdd" data-kind="out">+ Ajouter</button></div><div class="group">';
+  if(!outs.length)h+='<div class="empty">Aucune charge fixe.</div>';
+  h+=outs.map(function(f){var c=impCat(f.catId||'autre');return '<button class="row" data-act="fxEdit" data-id="'+esc(f.id)+'"><span class="ico">'+esc(c.icon)+'</span><span class="grow"><b>'+esc(f.label)+'</b><span class="sub">'+esc(fxFreqTxt(f.freq))+(f.next?' · prochain : '+esc(monthLabel(f.next.slice(0,7)).toLowerCase()):'')+(f.approx?' · montant qui varie':'')+'</span></span><span class="amt num">'+(f.approx?'≈ ':'')+e2(f.amount)+'</span></button>';}).join('');
+  h+='</div>';
+  h+='<div class="sec"><h2>Mes revenus réguliers</h2><button class="btn small" data-act="fxAdd" data-kind="in">+ Ajouter</button></div><div class="group">';
+  if(!ins.length)h+='<div class="empty">Aucun revenu régulier : ajoutez-le ici ou dans le Budget.</div>';
+  h+=ins.map(function(f){return '<button class="row" data-act="fxEdit" data-id="'+esc(f.id)+'"><span class="ico">💵</span><span class="grow"><b>'+esc(f.label)+'</b><span class="sub">'+esc(fxFreqTxt(f.freq))+'</span></span><span class="amt num">'+e2(f.amount)+'</span></button>';}).join('');
+  h+='</div><p class="hint">Quand vous changez une charge fixe ou un revenu, les 12 mois sont recalculés (les ajustements faits mois par mois sont alors remplacés).</p>';
+  h+='<div class="btns"><button class="btn" data-act="importCSV">📥 Ajouter d\'autres relevés</button></div>';
+  return h;
+}
+function annVar(el){
+  var v=parseNum(el.value);
+  if(isNaN(v)||v<0){toast('Écrivez un nombre positif');render();return;}
+  annSetVar(el.dataset.id,Math.round(v*100)/100);
+  save();render();toast('Mois mis à jour ✅');
+}
+function annMonthSheet(m){
+  var p=planFor(m),inc=p.income||[],r=annRow(m);
+  var h='<p class="muted" style="margin-top:4px">Reste prévu ce mois-ci : <b class="num">'+(r.left<0?'−':'')+e0(Math.abs(r.left))+'</b>. Changez les montants variables de ce mois seulement.</p>';
+  h+='<div class="sec"><h2>Ce que je gagne</h2></div>';
+  inc.forEach(function(x){h+='<label>'+esc(x.label||'Revenu')+' (€)<input name="inc_'+esc(x.id)+'" inputmode="decimal" value="'+esc(num(x.amount))+'"></label>';});
+  if(!inc.length)h+='<p class="hint">Aucun revenu ce mois-ci : ajoutez-le dans le Budget.</p>';
+  h+='<div class="sec"><h2>Dépenses variables</h2></div>';
+  S.categories.forEach(function(c){
+    if(c.id==='credits')return;
+    var fx=fxCat(m,c.id),v=Math.max(0,(p.planned[c.id]||0)-fx);
+    h+='<label>'+esc(c.icon+' '+c.name)+(fx>0?' <span class="muted">(+ '+e0(fx)+' fixes)</span>':'')+'<input name="cat_'+esc(c.id)+'" inputmode="decimal" value="'+esc(num(Math.round(v*100)/100))+'"></label>';
+  });
+  h+='<div class="btns"><button class="btn primary" type="submit">Enregistrer ce mois</button></div>';
+  openSheet(monthLabel(m),h,function(d){
+    var bad=false,vals={},incs={};
+    S.categories.forEach(function(c){if(c.id==='credits'||bad)return;var a=needNum(d['cat_'+c.id],c.name);if(a===null)bad=true;else vals[c.id]=a;});
+    if(bad)return false;
+    inc.forEach(function(x){if(bad)return;var a=needNum(d['inc_'+x.id],x.label||'Revenu');if(a===null)bad=true;else incs[x.id]=a;});
+    if(bad)return false;
+    editPlan(m,function(pp){
+      Object.keys(vals).forEach(function(k){pp.planned[k]=Math.round((fxCat(m,k)+vals[k])*100)/100;});
+      pp.income.forEach(function(x){if(incs[x.id]!==undefined)x.amount=incs[x.id];});
+    });
+    done('Mois enregistré ✅');
+  });
+}
+function fxSheet(id,kind){
+  var f=id?S.fx.filter(function(x){return x.id===id;})[0]:null;
+  if(f)kind=f.kind;
+  var out=kind!=='in';
+  var next=f&&f.next?f.next.slice(0,7):annStart();
+  openSheet(f?(out?'Modifier la charge fixe':'Modifier le revenu'):(out?'Nouvelle charge fixe':'Nouveau revenu régulier'),
+    '<label>Nom<input name="label" placeholder="'+(out?'Ex : Loyer':'Ex : Salaire')+'" value="'+(f?esc(f.label):'')+'" autofocus></label>'+
+    '<label>Montant (€)<input name="amount" inputmode="decimal" placeholder="0" value="'+(f?esc(num(f.amount)):'')+'"></label>'+
+    (out?'<label>Catégorie<select name="cat">'+S.categories.filter(function(c){return c.id!=='credits';}).map(function(c){return '<option value="'+esc(c.id)+'"'+((f&&(f.catId||'autre')===c.id)?' selected':'')+'>'+esc(c.icon+' '+c.name)+'</option>';}).join('')+'</select></label>':'')+
+    '<label>Combien de fois ?<select name="freq">'+FX_FREQ.map(function(x){return '<option value="'+x[0]+'"'+((f?f.freq:1)===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select></label>'+
+    '<label>Prochain mois concerné<input type="month" name="next" value="'+esc(next)+'"></label>'+
+    '<div class="btns">'+(f?'<button type="button" class="btn danger" data-act="fxDel" data-id="'+esc(f.id)+'">Supprimer</button>':'')+'<button class="btn primary" type="submit">Enregistrer</button></div>',
+    function(d){
+      var a=needNum(d.amount,'Montant');if(a===null)return false;
+      var label=(d.label||'').trim()||(out?'Charge fixe':'Revenu'),nx=/^\d{4}-\d{2}$/.test(d.next||'')?d.next+'-01':'';
+      var it={id:f?f.id:uid(),kind:out?'out':'in',key:f?f.key:('m|'+label.toLowerCase().slice(0,40)),label:label,catId:out?(d.cat||'autre'):'',amount:a,freq:+d.freq||1,next:nx,approx:f?f.approx:false,on:true};
+      if(f)S.fx[S.fx.indexOf(f)]=it;else S.fx.push(it);
+      annApply();done('Mois recalculés ✅');
+    });
 }
 
 /* ───────────── Actions ───────────── */
@@ -3495,11 +4124,18 @@ var A={
   },
   exportJSON:exportJSON,exportCSV:exportCSV,
   importJSON:function(){var f=$('#file-in');if(f)f.click();},
-  importCSV:function(){impOpen();},
+  importCSV:function(){impOpen('');},
+  importStart:function(){impOpen('start');},
+  startImport:function(){S=blankState();save();persistAsk();clearDraft();ui.onb=newOnb();ui.month=curMonth();location.hash='#/annee';render();window.scrollTo(0,0);impOpen('start');},
   impPick:function(){var f=$('#csv-in');if(f)f.click();},
   impMap:function(){if(imp)impShowMap(false);},
   impApply:function(){if(imp)impApplyMap();},
-  impBack:function(){if(!imp)return;imp=null;impShow('Importer un relevé',impPickHTML());},
+  impBack:function(){if(!imp)return;var md=imp.mode;imp=impNewState(md);impShow(md==='start'?'Vos relevés bancaires':'Importer des relevés',impPickHTML());},
+  impDrop:function(d){impDrop(+d.i);},
+  annMonth:function(d){annMonthSheet(d.m);},
+  fxAdd:function(d){fxSheet(null,d.kind);},
+  fxEdit:function(d){fxSheet(d.id);},
+  fxDel:function(d){S.fx=S.fx.filter(function(x){return x.id!==d.id;});annApply();closeSheet();done('Charge supprimée, mois recalculés ✅');},
   impMore:function(){if(!imp)return;imp.show+=300;var l=$('#imp-lines');if(l)l.innerHTML=impLinesHTML();},
   impAll:function(d){if(!imp)return;var on=d.v==='1';imp.items.forEach(function(x){x.on=on;});var l=$('#imp-lines');if(l)l.innerHTML=impLinesHTML();impRefreshBar();},
   /* Visite en diapositives (aucune donnée n'est créée) */
@@ -3625,7 +4261,8 @@ document.addEventListener('input',function(e){
   }
 });
 document.addEventListener('change',function(e){
-  if(e.target&&e.target.id==='csv-in'){var cf=e.target.files&&e.target.files[0];if(cf)impLoad(cf);e.target.value='';return;}
+  if(e.target&&e.target.id==='csv-in'){var cf=[].slice.call(e.target.files||[]);e.target.value='';if(cf.length)impLoad(cf);return;}
+  if(e.target&&e.target.dataset&&e.target.dataset.ann==='vb'){annVar(e.target);return;}
   if(e.target&&e.target.dataset&&e.target.dataset.imp){impChange(e.target);return;}
   if(e.target&&e.target.dataset&&e.target.dataset.pt&&e.target.dataset.pt.indexOf('bal:')!==0){ptFlush();ptRefresh();return;}
   if(e.target&&e.target.dataset&&e.target.dataset.sim){simInput(e.target);return;}
